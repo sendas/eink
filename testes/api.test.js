@@ -1626,3 +1626,35 @@ test("Testes: lista por turma e período com o estado de cada teste", async (t) 
   assert.deepStrictEqual((await rui.chamar("GET", "/api/testes")).d.turmas, [], "cada docente só vê os seus testes");
   assert.deepStrictEqual((await rui.chamar("GET", "/api/testes?turma=" + tid)).d.turmas, []);
 });
+
+test("Ponderação dos testes em percentagem dentro do critério", async (t) => {
+  const { servidor, entrar } = await arrancar();
+  t.after(() => servidor.close());
+  const adm = await entrar("admin@escola.pt");
+  await adm.chamar("POST", "/api/admin/professores", { upn: "rui@escola.pt", nome: "Rui" });
+  const rui = await entrar("rui@escola.pt");
+  const tid = (await adm.chamar("POST", "/api/turmas", { nome: "7.º A", ano_letivo: "2026/2027", ano: 7 })).d.id;
+  await adm.chamar("POST", `/api/turmas/${tid}/alunos`, { texto: "1 Ana Silva" });
+  const tu = (await adm.chamar("GET", "/api/turmas/" + tid)).d, per = tu.periodos[0].id, ana = tu.alunos[0].id, kT = tu.grupo.criterios.find((k) => k.tipo === "testes").id;
+  const nova = async (titulo) => (await adm.chamar("POST", `/api/periodos/${per}/avaliacoes`, { titulo })).d.id;
+  const a = await nova("Teste 1"), b = await nova("Teste 2");
+  const pcts = async () => (await adm.chamar("GET", "/api/testes?turma=" + tid)).d.turmas[0].periodos[0].testes.map((x) => x.pct);
+  assert.deepStrictEqual(await pcts(), [50, 50], "sem dizer nada, os testes valem o mesmo");
+  const por = (pesos) => adm.chamar("PUT", `/api/periodos/${per}/pesos`, { criterio: kT, pesos });
+  assert.strictEqual((await por({ [a]: 70, [b]: 20 })).estado, 400, "têm de somar 100 %");
+  assert.strictEqual((await por({ [a]: 100 })).estado, 400, "todas as avaliações do critério");
+  assert.strictEqual((await por({ [a]: 120, [b]: -20 })).estado, 400);
+  assert.strictEqual((await rui.chamar("PUT", `/api/periodos/${per}/pesos`, { criterio: kT, pesos: { [a]: 50, [b]: 50 } })).estado, 404, "só o docente da turma");
+  assert.strictEqual((await por({ [a]: "70", [b]: "30" })).estado, 200);
+  assert.deepStrictEqual(await pcts(), [70, 30]);
+  await adm.chamar("PUT", `/api/avaliacoes/${a}/notas`, { linhas: [{ aluno: ana, nota: "100" }] }); await adm.chamar("PUT", `/api/avaliacoes/${b}/notas`, { linhas: [{ aluno: ana, nota: "0" }] });
+  let pa = (await adm.chamar("GET", `/api/periodos/${per}/pauta`)).d;
+  assert.strictEqual(pa.alunos[0].criterios[kT], 70, "a média do critério usa as percentagens");
+  // Um teste novo vale o mesmo que a média dos outros: 70, 30 e 50 passam a 46,7 %, 20 % e 33,3 %
+  await nova("Teste 3");
+  assert.deepStrictEqual(await pcts(), [46.7, 20, 33.3]);
+  const csv = await (await fetch(`http://127.0.0.1:${servidor.address().port}/api/periodos/${per}/pauta.csv`, { headers: { cookie: adm.ck } })).text();
+  assert.match(csv, /Teste 1 \(46,7 % de /); assert.doesNotMatch(csv, /\(peso /);
+  await adm.chamar("POST", "/api/admin/periodos/fechar", { ids: [per], fechado: true });
+  assert.strictEqual((await por({ [a]: 50, [b]: 50 })).estado, 400, "falta o terceiro teste");
+});

@@ -200,7 +200,7 @@ function criarServidor(env = process.env) {
     const cab = ["N.º", "Nome"];
     for (const k of d.criterios) {
       if (k.tipo === "nivel") cab.push(`${k.nome} (${k.peso} %, nível)`);
-      else { for (const a of d.avaliacoes.filter((x) => x.criterio_id === k.id)) cab.push(`${a.titulo} (peso ${a.peso})`); cab.push(`Média ${k.nome} (${k.peso} %)`); }
+      else { for (const a of d.avaliacoes.filter((x) => x.criterio_id === k.id)) { const sp = d.avaliacoes.filter((x) => x.criterio_id === k.id).reduce((z, x) => z + x.peso, 0); cab.push(`${a.titulo} (${sp ? String(Math.round((a.peso / sp) * 1000) / 10).replace(".", ",") : 0} % de ${k.nome})`); } cab.push(`Média ${k.nome} (${k.peso} %)`); }
     }
     cab.push("Nota final (%)", d.escala === "valores" ? "Classificação (0 a 20)" : "Nível", "Menção", "Parcial");
     const l = d.alunos.map((a) => {
@@ -305,15 +305,37 @@ function criarServidor(env = process.env) {
     const titulo = texto(c.b.titulo, 80);
     if (!titulo) throw erro(400, "Indica o título.");
     const tipo = ["teste", "trabalho", "ficha", "oral", "outro"].includes(c.b.tipo) ? c.b.tipo : "teste";
-    const peso = Number(c.b.peso ?? 1), maximo = Number(c.b.maximo ?? 100);
-    if (!(peso >= 0 && peso <= 100)) throw erro(400, "O peso vai de 0 a 100.");
+    const maximo = Number(c.b.maximo ?? 100);
     if (!(maximo > 0 && maximo <= 1000)) throw erro(400, "O máximo tem de ser maior que 0.");
     abertoOuErro(per.id);
     const crit = criterioDeTestes(per.turma_id, c.b.criterio);
+    // Sem peso indicado, o teste novo vale o mesmo que a média dos que já existem no critério (com todos iguais, fica dividido por igual).
+    const outros = db.prepare("SELECT peso FROM avaliacoes WHERE periodo_id = ? AND criterio_id = ? AND trazida = 0").all(per.id, crit.id);
+    const semPeso = c.b.peso === undefined || c.b.peso === null || c.b.peso === "";
+    const peso = semPeso ? (outros.length ? Math.round((outros.reduce((z, x) => z + x.peso, 0) / outros.length) * 100) / 100 || 1 : 1) : Number(c.b.peso);
+    if (!(peso >= 0 && peso <= 100)) throw erro(400, "O peso vai de 0 a 100.");
     const ordem = db.prepare("SELECT COALESCE(MAX(ordem), -1) + 1 AS o FROM avaliacoes WHERE periodo_id = ?").get(per.id).o;
     const id = Number(db.prepare("INSERT INTO avaliacoes (periodo_id, criterio_id, titulo, tipo, peso, maximo, data, ordem) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(per.id, crit.id, titulo, tipo, peso, maximo, /^\d{4}-\d{2}-\d{2}$/.test(c.b.data || "") ? c.b.data : null, ordem).lastInsertRowid);
     auditar(c, per.id, "", "Avaliação criada", `${titulo} (${crit.nome}, peso ${peso}, máx. ${maximo})`);
     return { id };
+  });
+  // Percentagens dos testes dentro de um critério: { criterio, pesos: { <avaliação>: % } }, todas as do critério nesse período, a somar 100.
+  rota("PUT", "/api/periodos/:id/pesos", (c) => {
+    const per = existe(periodoDe(c.p, c.id[0]));
+    const crit = criterioDeTestes(per.turma_id, c.b.criterio);
+    const lista = db.prepare("SELECT id, titulo, peso FROM avaliacoes WHERE periodo_id = ? AND criterio_id = ? ORDER BY ordem, id").all(per.id, crit.id);
+    if (!lista.length) throw erro(400, "Este critério ainda não tem avaliações.");
+    const pesos = c.b.pesos && typeof c.b.pesos === "object" ? c.b.pesos : {};
+    const novos = lista.map((a) => { const v = Number(String(pesos[a.id] ?? "").replace(",", ".")); if (pesos[a.id] === undefined || pesos[a.id] === "" || !(v >= 0 && v <= 100)) throw erro(400, `Escreve a percentagem de «${a.titulo}», de 0 a 100.`); return Math.round(v * 100) / 100; });
+    const soma = Math.round(novos.reduce((z, x) => z + x, 0) * 100) / 100;
+    if (Math.abs(soma - 100) > 0.1) throw erro(400, `As percentagens têm de somar 100 %. Agora somam ${String(soma).replace(".", ",")} %.`);
+    abertoOuErro(per.id);
+    const somaAntes = lista.reduce((z, a) => z + a.peso, 0) || 1, pc = (x) => String(Math.round(x * 10) / 10).replace(".", ",") + " %";
+    transacao(() => lista.forEach((a, i) => {
+      db.prepare("UPDATE avaliacoes SET peso = ? WHERE id = ?").run(novos[i], a.id);
+      if (Math.abs((a.peso / somaAntes) * 100 - novos[i]) > 0.05) auditar(c, per.id, "", "Percentagem alterada", `${a.titulo} (${crit.nome})`, pc((a.peso / somaAntes) * 100), pc(novos[i]));
+    }));
+    return { ok: true };
   });
   rota("PATCH", "/api/avaliacoes/:id", (c) => {
     const a = existe(avalDe(c.p, c.id[0]));
@@ -427,10 +449,12 @@ function criarServidor(env = process.env) {
     return { turmas: ts.map((t) => {
       const alunos = db.prepare("SELECT COUNT(*) AS n FROM alunos WHERE turma_id = ? AND estado = ''").get(t.id).n;
       const periodos = db.prepare("SELECT id, nome, fechado FROM periodos WHERE turma_id = ? ORDER BY ordem, id").all(t.id).map((d) => ({ id: d.id, nome: d.nome, fechado: !!d.fechado,
-        testes: db.prepare(`SELECT a.id, a.titulo, a.tipo, a.data, a.maximo, a.peso, (SELECT COUNT(*) FROM itens WHERE avaliacao_id = a.id) AS n_itens,
+        testes: db.prepare(`SELECT a.id, a.titulo, a.tipo, a.data, a.maximo, a.peso, a.criterio_id, (SELECT COUNT(*) FROM itens WHERE avaliacao_id = a.id) AS n_itens,
           (SELECT COUNT(*) FROM notas n JOIN alunos l ON l.id = n.aluno_id WHERE n.avaliacao_id = a.id AND n.valor IS NOT NULL AND l.estado = '') AS com_nota,
           (SELECT AVG(n.valor * 100.0 / a.maximo) FROM notas n JOIN alunos l ON l.id = n.aluno_id WHERE n.avaliacao_id = a.id AND n.valor IS NOT NULL AND l.estado = '') AS media
           FROM avaliacoes a WHERE a.periodo_id = ? AND a.trazida = 0 ORDER BY a.ordem, a.id`).all(d.id).map((x) => ({ ...x, media: x.media === null ? null : Math.round(x.media * 10) / 10 })) }));
+      const nomeCrit = new Map(esquemaDaTurma(db.prepare("SELECT * FROM turmas WHERE id = ?").get(t.id)).criterios.map((k) => [k.id, k.nome]));
+      for (const p of periodos) for (const x of p.testes) { const sp = p.testes.filter((y) => y.criterio_id === x.criterio_id).reduce((z, y) => z + y.peso, 0); x.pct = sp ? Math.round((x.peso / sp) * 1000) / 10 : 0; x.criterio = nomeCrit.get(x.criterio_id) || ""; }
       let foco = periodos.find((p) => !p.fechado) || periodos[0] || null;
       for (const p of periodos) if (p.testes.length && !p.fechado) foco = p;
       return { ...t, alunos, periodos, foco: foco ? foco.id : null };

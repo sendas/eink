@@ -15,15 +15,15 @@
 
     // Cabeçalho em duas linhas: critério (com o seu peso na nota final) e, por baixo, as avaliações dele e a média.
     const g = (gi) => "g" + (gi % 3);
-    const l1 = d.criterios.map((k, gi) => `<th class="crit ini fim ${g(gi)}" colspan="${k.tipo === "nivel" ? 1 : doCrit(k).length + 1}" scope="colgroup"><span class="nome-crit">${esc(k.nome)}</span> <span class="peso-crit">${k.peso} %</span>${k.tipo !== "nivel" && !fechado ? ` <button type="button" class="sec add-aval" data-add-aval="${k.id}">+ Adicionar avaliação</button>` : ""}</th>`).join("");
+    const l1 = d.criterios.map((k, gi) => `<th class="crit ini fim ${g(gi)}" colspan="${k.tipo === "nivel" ? 1 : doCrit(k).length + 1}" scope="colgroup"><span class="nome-crit">${esc(k.nome)}</span> <span class="peso-crit">${k.peso} %</span>${k.tipo !== "nivel" && !fechado ? ` <button type="button" class="sec add-aval" data-add-aval="${k.id}">+ Adicionar avaliação</button>${doCrit(k).length > 1 ? ` <button type="button" class="sec pesos-bt" data-pesos="${k.id}">Percentagens</button>` : ""}` : ""}</th>`).join("");
     const l2 = d.criterios.map((k, gi) => {
       if (k.tipo === "nivel") return `<th scope="col" class="ini fim ${g(gi)}" title="${dicaComp}">${v20 ? "0 a 20" : pct ? "0 a 100 %" : modo === "auto" ? "1 a 5 ou %" : "Nível 1 a 5"}</th>`;
       const sp = somaPesos(k);
-      return doCrit(k).map((a, ai) => `<th class="col-av ${g(gi)}${ai === 0 ? " ini" : ""}" scope="col" title="${esc(a.titulo)} · ${esc(a.tipo)} · máx. ${a.maximo}${a.data ? " · " + esc(a.data) : ""} · peso ${num(a.peso)}${sp ? ` (${num((a.peso / sp) * 100, 0)} % do critério)` : ""}">
-        <div class="av-tit"><a href="#/grelha/${a.id}" title="Abrir a grelha de ${esc(a.titulo)}">${esc(a.titulo)}</a></div><div class="av-sub">${esc(a.tipo)} · /${a.maximo}${sp ? ` · ${num((a.peso / sp) * 100, 0)} %` : ""}${a.n_itens ? ` · ${a.n_itens} q.` : ""}</div>
+      return doCrit(k).map((a, ai) => `<th class="col-av ${g(gi)}${ai === 0 ? " ini" : ""}" scope="col" title="${esc(a.titulo)} · ${esc(a.tipo)} · máx. ${a.maximo}${a.data ? " · " + esc(a.data) : ""} ${sp ? ` · vale ${num((a.peso / sp) * 100, 1)} % de ${esc(k.nome)}` : ""}">
+        <div class="av-tit"><a href="#/grelha/${a.id}" title="Abrir a grelha de ${esc(a.titulo)}">${esc(a.titulo)}</a></div><div class="av-sub">${esc(a.tipo)} · /${a.maximo}${a.n_itens ? ` · ${a.n_itens} q.` : ""}</div>${sp ? `<div class="av-vale">vale ${num((a.peso / sp) * 100, 1)} %</div>` : ""}
         <a class="av-grelha" href="#/grelha/${a.id}">${a.n_itens ? "Abrir grelha" : "Criar grelha"}</a>
         <details class="menu-col"><summary aria-label="Opções de ${esc(a.titulo)}">⋯</summary><div class="menu-col-lista">
-          <a class="botao sec" href="#/grelha/${a.id}">${a.n_itens ? `Grelha (${a.n_itens})` : "Grelha"}</a>${fechado || a.n_itens ? "" : `<button class="sec" data-imp="${a.id}">Importar notas</button>`}${fechado ? "" : `<button class="sec" data-peso="${a.id}" data-p="${a.peso}">Peso (${num(a.peso)})</button><button class="perigo" data-del="${a.id}">Apagar</button>`}</div></details></th>`).join("") + `<th class="num fim ${g(gi)}${doCrit(k).length ? "" : " ini"}" scope="col">Média %</th>`;
+          <a class="botao sec" href="#/grelha/${a.id}">${a.n_itens ? `Grelha (${a.n_itens})` : "Grelha"}</a>${fechado || a.n_itens ? "" : `<button class="sec" data-imp="${a.id}">Importar notas</button>`}${fechado ? "" : `<button class="sec" data-pesos="${k.id}">Mudar a percentagem (${sp ? num((a.peso / sp) * 100, 1) : 0} %)</button><button class="perigo" data-del="${a.id}">Apagar</button>`}</div></details></th>`).join("") + `<th class="num fim ${g(gi)}${doCrit(k).length ? "" : " ini"}" scope="col">Média %</th>`;
     }).join("");
 
     const fp = (v) => String(v).replace(".", ",");
@@ -51,12 +51,11 @@
         <label>Título<input name="titulo" required maxlength="80" placeholder="Teste 1"></label>
         <label>Critério<select name="criterio">${testes.map((k) => `<option value="${k.id}">${esc(k.nome)} (${k.peso} %)</option>`).join("")}</select></label>
         <label>Tipo<select name="tipo"><option>teste</option><option>trabalho</option><option>ficha</option><option>oral</option><option>outro</option></select></label>
-        <label>Peso no critério<input name="peso" type="number" min="0" max="100" step="any" value="1" style="width:6rem"></label>
         <label>Máximo<input name="maximo" type="number" min="1" step="any" value="100" style="width:6rem"></label>
         <label>Data<input name="data" type="date"></label>
         <button>Adicionar avaliação</button>
       </form></details>`}
-      <details class="painel como-funciona"><summary><strong>Como funciona</strong> <span class="pequeno">notas, pesos e arredondamentos</span></summary><p class="pequeno">Podes lançar vários testes em cada critério. Dentro do critério a média é ponderada pelo «peso no critério» (por exemplo, um teste com peso 2 conta o dobro de um com peso 1); a nota final junta os critérios pelos pesos definidos pelo administrador (${d.criterios.map((k) => `${esc(k.nome)} ${k.peso} %`).join(", ")}). Escreve «15», «15,5» ou «15/20». Um asterisco (*) na nota final quer dizer que falta algum critério. A nota final arredonda-se a ${casas} casa${casas === 1 ? "" : "s"} decimal${casas === 1 ? "" : "is"}. Para um teste com várias questões, abre a «Grelha»: defines as cotações e lanças a pontuação de cada aluno em cada questão.${val ? " Nesta turma (ensino secundário ou curso profissional) a nota final converte-se numa classificação de 0 a 20, arredondada às unidades: por exemplo, 47,5 % são 10 valores." : " A nota final converte-se num nível de 1 a 5. No ensino secundário (10.º ao 12.º ano) aparece a classificação de 0 a 20."}</p></details>
+      <details class="painel como-funciona"><summary><strong>Como funciona</strong> <span class="pequeno">notas, pesos e arredondamentos</span></summary><p class="pequeno">Podes lançar vários testes em cada critério. Dentro do critério, cada teste vale uma percentagem (por exemplo, dois testes a 40 % e um trabalho a 20 %). Um teste novo fica a valer o mesmo que os outros; mudas em «Percentagens», no cabeçalho do critério, e a soma tem de dar 100 %. Se a um aluno faltar um teste, a média dele faz-se com os que tem; a nota final junta os critérios pelos pesos definidos pelo administrador (${d.criterios.map((k) => `${esc(k.nome)} ${k.peso} %`).join(", ")}). Escreve «15», «15,5» ou «15/20». Um asterisco (*) na nota final quer dizer que falta algum critério. A nota final arredonda-se a ${casas} casa${casas === 1 ? "" : "s"} decimal${casas === 1 ? "" : "is"}. Para um teste com várias questões, abre a «Grelha»: defines as cotações e lanças a pontuação de cada aluno em cada questão.${val ? " Nesta turma (ensino secundário ou curso profissional) a nota final converte-se numa classificação de 0 a 20, arredondada às unidades: por exemplo, 47,5 % são 10 valores." : " A nota final converte-se num nível de 1 a 5. No ensino secundário (10.º ao 12.º ano) aparece a classificação de 0 a 20."}</p></details>
       <div id="pauta-registos"></div>
       ${EINK.testes.faixaPauta(d)}
       ${d.descritores ? `<details class="painel descritores"><summary><strong>Descritores dos níveis</strong> <span class="pequeno">${esc(d.grupo.nome)} · o que corresponde a cada nível, segundo o manual de avaliação</span></summary>
@@ -116,7 +115,7 @@
     $$("[data-add-aval]").forEach((b) => { b.onclick = () => { const det = $(".nova-aval"); if (!det) return; det.open = true; const sel = $("#f-aval [name=criterio]"); if (sel) sel.value = b.dataset.addAval; det.scrollIntoView({ block: "center", behavior: "smooth" }); $("#f-aval [name=titulo]").focus({ preventScroll: true }); }; });
     if (!fechado) $("#f-aval").onsubmit = async (e) => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-      await api("POST", `/api/periodos/${id}/avaliacoes`, { ...f, criterio: Number(f.criterio), peso: Number(f.peso), maximo: Number(f.maximo) }); pautaVista(id);
+      await api("POST", `/api/periodos/${id}/avaliacoes`, { ...f, criterio: Number(f.criterio), maximo: Number(f.maximo) }); pautaVista(id);
     };
     $$("input.nota").forEach((i) => { i.onchange = async () => {
       try { await api("PUT", `/api/avaliacoes/${i.dataset.aval}/notas`, { linhas: [{ aluno: Number(i.dataset.aluno), nota: i.value }] }); await recalcular(); }
@@ -147,7 +146,31 @@
     } });
     $$("[data-imp]").forEach((b) => { b.onclick = () => importarNotas(Number(b.dataset.imp), d.avaliacoes.find((x) => x.id === Number(b.dataset.imp)), () => pautaVista(id)); });
     $$("[data-del]").forEach((b) => { b.onclick = async () => { if (confirm("Apagar esta avaliação e as notas?")) { await api("DELETE", "/api/avaliacoes/" + b.dataset.del); pautaVista(id); } }; });
-    $$("[data-peso]").forEach((b) => { b.onclick = async () => { const v = prompt("Peso dentro do critério (1 = normal, 2 = conta o dobro)", b.dataset.p); if (v !== null) { await api("PATCH", "/api/avaliacoes/" + b.dataset.peso, { peso: Number(String(v).replace(",", ".")) }); pautaVista(id); } }; });
+    $$("[data-pesos]").forEach((b) => { b.onclick = () => janelaPesos(d.criterios.find((k) => k.id === Number(b.dataset.pesos))); });
+    // Percentagem de cada teste dentro do critério: têm de somar 100 %.
+    function janelaPesos(k) {
+      const lista = doCrit(k), sp = somaPesos(k) || 1, dlg = document.createElement("dialog"); dlg.className = "tu-dlg pesos-dlg";
+      const ini = lista.map((a) => Math.round((a.peso / sp) * 1000) / 10); ini[ini.length - 1] = Math.round((100 - ini.slice(0, -1).reduce((z, x) => z + x, 0)) * 10) / 10;
+      dlg.innerHTML = `<h2>Quanto vale cada avaliação em «${esc(k.nome)}»</h2>
+        <p class="pequeno">«${esc(k.nome)}» vale ${k.peso} % da nota final. Aqui dizes como esses ${k.peso} % se repartem pelas avaliações deste período. A soma tem de dar 100 %.</p>
+        <div class="pesos-barra" id="pesos-barra" role="img" aria-label="Repartição das percentagens"></div>
+        <form id="f-pesos"><ul class="pesos-lista">${lista.map((a, i) => `<li><label for="pe-${a.id}">${esc(a.titulo)} <span class="pequeno">${esc(a.tipo)}</span></label><span class="pesos-campo"><input id="pe-${a.id}" data-id="${a.id}" class="pesos-in" inputmode="decimal" value="${num(ini[i], 1)}" autocomplete="off"> %</span></li>`).join("")}</ul>
+          <p class="pesos-total" id="pesos-total" role="status"></p>
+          <p class="linha"><button id="pesos-ok">Guardar</button><button type="button" class="sec" id="pesos-igual">Dividir por igual</button><button type="button" class="sec" data-fechar>Cancelar</button></p></form>`;
+      document.body.append(dlg); dlg.showModal();
+      const fechar = () => { dlg.close(); dlg.remove(); }; dlg.addEventListener("cancel", () => dlg.remove()); $("[data-fechar]", dlg).onclick = fechar;
+      const ler = () => $$(".pesos-in", dlg).map((i) => Number(String(i.value).replace(",", ".")));
+      const total = () => {
+        const v = ler(), valido = v.every((x) => x >= 0 && x <= 100), soma = Math.round(v.reduce((z, x) => z + (x || 0), 0) * 100) / 100, dif = Math.round((100 - soma) * 100) / 100, ok = valido && Math.abs(dif) <= 0.1;
+        $("#pesos-total", dlg).innerHTML = !valido ? "Escreve um número de 0 a 100 em cada linha." : ok ? `<strong>Total: 100 % ✓</strong>` : dif > 0 ? `<strong>Total: ${num(soma, 1)} %.</strong> Faltam ${num(dif, 1)} %.` : `<strong>Total: ${num(soma, 1)} %.</strong> Passa ${num(-dif, 1)} %.`;
+        $("#pesos-total", dlg).className = "pesos-total " + (ok ? "ok" : "mal"); $("#pesos-ok", dlg).disabled = !ok;
+        $("#pesos-barra", dlg).innerHTML = v.map((x, i) => (x > 0 ? `<span class="g${i % 3}" style="flex:${x}" title="${esc(lista[i].titulo)}: ${num(x, 1)} %">${x >= 12 ? num(x, 0) + " %" : ""}</span>` : "")).join("");
+      };
+      $$(".pesos-in", dlg).forEach((i) => { i.oninput = total; });
+      $("#pesos-igual", dlg).onclick = () => { const n = lista.length, cada = Math.floor(1000 / n) / 10; $$(".pesos-in", dlg).forEach((i, x) => { i.value = num(x === n - 1 ? Math.round((100 - cada * (n - 1)) * 10) / 10 : cada, 1); }); total(); };
+      $("#f-pesos", dlg).onsubmit = async (ev) => { ev.preventDefault(); const v = ler(); await api("PUT", `/api/periodos/${id}/pesos`, { criterio: k.id, pesos: Object.fromEntries(lista.map((a, i) => [a.id, v[i]])) }); fechar(); EINK.aviso("Percentagens guardadas."); pautaVista(id); };
+      total();
+    }
   }
 
   // Importar notas de um teste (colar do Excel ou escolher um ficheiro): mostra o que vai acontecer antes de gravar.

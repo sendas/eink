@@ -177,6 +177,14 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   await p.waitForSelector("#f-rapido"); assert.match(await p.textContent("h1"), /Ficha 2/);
   await p.click("a:has-text('← Testes')"); await p.waitForFunction(() => document.querySelectorAll(".te-cartao").length === 2);
   assert.match(await p.textContent(".te-cartao:has-text('Ficha 2') .te-abrir"), /Criar a grelha de correção/);
+  // Percentagens: com dois testes aparece o botão no cabeçalho do critério; a soma tem de dar 100 %
+  await p.click(".te-cartao:has-text('Teste 1') a:has-text('Ver na pauta')"); await p.waitForSelector("button.pesos-bt");
+  assert.match(await p.textContent("th.col-av .av-vale"), /vale 50 %/);
+  await p.click("button.pesos-bt"); await p.waitForSelector("#f-pesos");
+  await p.fill(".pesos-in >> nth=0", "70"); assert.ok(await p.isDisabled("#pesos-ok"), "com 120 % não se guarda"); assert.match(await p.textContent("#pesos-total"), /Passa 20/);
+  await p.fill(".pesos-in >> nth=1", "30"); assert.match(await p.textContent("#pesos-total"), /100 % ✓/);
+  await p.click("#pesos-ok"); await p.waitForFunction(() => !document.querySelector(".pesos-dlg") && /vale 70 %/.test((document.querySelector("th.col-av .av-vale") || {}).textContent || ""));
+  await p.click("#nav-testes"); await p.waitForSelector(".te-cartao"); assert.match(await p.textContent(".te-cartao:has-text('Teste 1') .te-vale"), /Vale 70 %/);
   await p.click(".te-cartao:has-text('Teste 1') .te-abrir"); await p.waitForSelector(".g-nota");
   await p.fill(".g-nota >> nth=0", "8"); await p.press(".g-nota >> nth=0", "Tab");
   await p.waitForFunction(() => document.querySelector('[data-t="total"]').textContent === "8");

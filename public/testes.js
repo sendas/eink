@@ -46,6 +46,7 @@
         <li class="${e.k === "feito" ? "ok" : t.com_nota ? "meio" : ""}"><span>2</span>Corrigidos<strong>${t.com_nota || 0}${alunos ? " de " + alunos : ""}</strong></li>
         <li class="${t.media !== null && t.media !== undefined ? "ok" : ""}"><span>3</span>Média<strong>${t.media === null || t.media === undefined ? "–" : num(t.media) + " %"}</strong></li>
       </ol>
+      ${t.pct !== undefined && t.criterio ? `<p class="te-vale">Vale <strong>${num(t.pct)} %</strong> de ${esc(t.criterio)}</p>` : ""}
       <div class="te-barra" role="img" aria-label="${pc} % dos alunos com nota"><div style="width:${pc}%"></div></div>
       <p class="te-estado">${esc(e.txt)}${fechado ? " · período fechado" : ""}</p>
       <p class="linha te-acoes"><a class="botao te-abrir" href="${destino}">${principal}</a>${destino.startsWith("#/grelha") ? (naPauta ? "" : `<a class="botao sec" href="#/pauta/${per.id}">Ver na pauta</a>`) : (fechado ? "" : `<a class="botao sec" href="#/grelha/${t.id}">Criar grelha</a>`)}</p>
@@ -80,7 +81,7 @@
       ev.preventDefault(); const bt = f.querySelector("button"); bt.disabled = true;
       try {
         const grelha = f.modo.value === "grelha", per = Number(f.periodo.value);
-        const r = await api("POST", `/api/periodos/${per}/avaliacoes`, { titulo: f.titulo.value, tipo: f.tipo.value, data: f.data.value, peso: 1, maximo: grelha ? 100 : Number(f.maximo.value) });
+        const r = await api("POST", `/api/periodos/${per}/avaliacoes`, { titulo: f.titulo.value, tipo: f.tipo.value, data: f.data.value, maximo: grelha ? 100 : Number(f.maximo.value) });
         fechar(); aviso(grelha ? "Teste criado. Agora diz as questões e as cotações." : "Teste criado. Escreve as notas na coluna nova da pauta.");
         location.hash = grelha ? "#/grelha/" + r.id : "#/pauta/" + per;
       } catch { bt.disabled = false; }
@@ -131,7 +132,8 @@
   function faixaPauta(d) {
     const alunos = d.alunos.length, lista = d.avaliacoes.filter((a) => !a.trazida).map((a) => {
       const v = d.alunos.map((al) => d.notas[a.id + ":" + al.id]).filter((x) => x !== undefined && x !== null);
-      return { ...a, com_nota: v.length, media: v.length ? Math.round((v.reduce((z, x) => z + (x / a.maximo) * 100, 0) / v.length) * 10) / 10 : null };
+      const sp = d.avaliacoes.filter((x) => x.criterio_id === a.criterio_id).reduce((z, x) => z + x.peso, 0), k = d.criterios.find((x) => x.id === a.criterio_id);
+      return { ...a, pct: sp ? Math.round((a.peso / sp) * 1000) / 10 : 0, criterio: k ? k.nome : "", com_nota: v.length, media: v.length ? Math.round((v.reduce((z, x) => z + (x / a.maximo) * 100, 0) / v.length) * 10) / 10 : null };
     });
     return `<section class="te-faixa" id="te-faixa"><div class="te-faixa-cab"><h2>Testes e trabalhos deste período</h2>${d.periodo.fechado ? "" : '<button type="button" id="te-novo-pauta">+ Novo teste</button>'}</div>
       ${lista.length ? `<div class="te-grelha">${lista.map((x) => cartao(x, alunos, d.periodo, true)).join("")}</div>` : `<p class="painel te-sem">Ainda não há testes neste período.${d.periodo.fechado ? "" : " Clica em «+ Novo teste» para criar o primeiro."}</p>`}</section>`;

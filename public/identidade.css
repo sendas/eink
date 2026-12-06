@@ -802,3 +802,18 @@ table.folha th.col-av .av-grelha, .av-grelha { display: inline-block; margin-top
   .te-topo > button { width: 100%; }
 }
 @media print { .te-faixa, .ig-passos, .av-grelha { display: none !important; } }
+
+/* Percentagens dos testes dentro de um critério */
+.av-vale { font-size: .72rem; font-weight: 700; color: var(--marca); }
+.te-vale { margin: 0; font-size: .88rem; color: var(--suave); }
+.pesos-bt { margin-left: .3rem; }
+.pesos-dlg { width: min(34rem, 94vw); }
+.pesos-lista { list-style: none; margin: .8rem 0; padding: 0; display: grid; gap: .5rem; }
+.pesos-lista li { display: flex; gap: .8rem; align-items: center; justify-content: space-between; padding: .5rem .7rem; border: 1px solid var(--linha); border-radius: 12px; }
+.pesos-lista label { margin: 0; font-weight: 600; display: block; overflow-wrap: anywhere; }
+.pesos-campo { white-space: nowrap; font-weight: 700; }
+.pesos-in { width: 5.5rem; min-height: 44px; font-size: 1.1rem; text-align: right; }
+.pesos-barra { display: flex; gap: 3px; height: 1.6rem; border-radius: 999px; overflow: hidden; background: var(--afundado); }
+.pesos-barra span { display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--sobre-marca); background: var(--marca); min-width: 2px; }
+.pesos-barra span.g1 { background: var(--n3-texto); } .pesos-barra span.g2 { background: var(--n2-texto); }
+.pesos-total { margin: .4rem 0; } .pesos-total.ok { color: var(--n4-texto); } .pesos-total.mal { color: var(--n1-texto); }

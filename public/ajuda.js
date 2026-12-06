@@ -38,6 +38,8 @@
         passos: ["Abre o «Início».", "O painel «O que falta fazer» diz, por turma, o passo seguinte: adicionar alunos, criar um teste, lançar notas ou dar o comportamento.", "Clica no botão da linha para ires direto ao sítio."] },
       { tit: "Criar um teste, uma ficha ou um trabalho", palavras: "avaliação nova coluna peso adicionar novo teste", ir: "#/testes", guia: ["testes", "Cria um teste"],
         passos: ["Abre «Testes» no menu do cimo.", "Clica em «+ Novo teste» e escolhe a turma, o período e o título.", "Diz se vais corrigir questão a questão (numa grelha) ou escrever só a nota final, e clica em «Criar o teste»."] },
+      { tit: "Dizer quanto vale cada teste (percentagens)", palavras: "peso ponderação percentagem vale conta dobro pesos", ir: "pauta", guia: ["pauta", "Quanto vale cada teste"],
+        passos: ["Abre a pauta do período. Por baixo do nome de cada teste está quanto ele vale, em percentagem.", "No cabeçalho do critério (por exemplo «Testes e trabalhos») clica em «Percentagens».", "Escreve a percentagem de cada teste, de modo a somarem 100 %, ou clica em «Dividir por igual», e guarda."] },
       { tit: "Lançar as notas de um teste", palavras: "escrever nota classificação percentagem", ir: "pauta", guia: ["pauta", "Lança as notas"],
         passos: ["Abre a pauta do período.", "Clica na célula do aluno, na coluna do teste, e escreve a nota.", "Carrega em Enter ou Tab para passar ao aluno seguinte. Guarda-se sozinho e a cor do nível aparece logo."] },
       { tit: "Colar notas copiadas do Excel", palavras: "copiar colar bloco folha ctrl v", ir: "pauta", guia: ["pauta", "Lança as notas"],
