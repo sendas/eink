@@ -9,7 +9,7 @@
   const limpo = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
   const notaCurta = (a, escala) => (a.final === null ? "Sem notas" : escala === "valores" ? `${a.valores} valores` : `Nível ${a.nivel}`);
-  const SEP = [["", "Alunos"], ["pauta", "Pauta"], ["intercalares", "Intercalares"], ["aula", "Aula"], ["definicoes", "Definições"]];
+  const SEP = [["", "Alunos"], ["testes", "Testes"], ["pauta", "Pauta"], ["intercalares", "Intercalares"], ["aula", "Aula"], ["definicoes", "Definições"]];
   const estado = {}; // por turma: procura, filtro, ordem e período escolhidos (para não se perderem ao redesenhar)
 
   const janela = (classe, html) => {
@@ -169,7 +169,9 @@
           <p class="pequeno">Definidos pelo administrador para esta disciplina e ano. A nota final é a média destes critérios pelos seus pesos.</p></div>
         <h2>Arquivar ou apagar</h2><div class="painel"><p class="pequeno">Arquivar guarda a turma e tira-a das listas (por exemplo no fim do ano). Apagar elimina os alunos e todas as notas, sem volta.</p>
           <p class="linha"><button class="sec" id="arquivar-turma">${t.arquivada ? "Voltar a ativar a turma" : "Arquivar turma"}</button><button class="perigo" id="apagar-turma">Apagar turma</button></p></div>`;
+    if (sep === "testes") corpo = `${falta}<div id="tu-testes"><p class="pequeno">A carregar…</p></div>`;
     mostrar(cabecalho(t, sep) + corpo);
+    if (sep === "testes") await EINK.testes.daTurma($("#tu-testes"), id);
     if (sep === "pauta") $("#f-periodo").onsubmit = async (ev) => { ev.preventDefault(); await api("POST", `/api/turmas/${id}/periodos`, { nome: new FormData(ev.target).get("nome") }); separador(id, sep); };
     if (sep === "aula") $$("[data-com-turma]").forEach((a) => { a.onclick = () => EINK.guardar("turma", id); });
     if (sep === "definicoes") {
@@ -224,5 +226,5 @@
   }
 
   EINK.turmaVista = alunos;
-  EINK.rotas.push([/^\/turma\/(\d+)\/(pauta|intercalares|aula|definicoes)$/, (id, sep) => separador(+id, sep)], [/^\/aluno\/(\d+)$/, (id) => ficha(+id)]);
+  EINK.rotas.push([/^\/turma\/(\d+)\/(testes|pauta|intercalares|aula|definicoes)$/, (id, sep) => separador(+id, sep)], [/^\/aluno\/(\d+)$/, (id) => ficha(+id)]);
 })();

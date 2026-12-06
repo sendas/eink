@@ -1601,3 +1601,28 @@ test("Gestão da turma: cartões, ficha do aluno, observações privadas, saída
   const ini = (await adm.chamar("GET", "/api/inicio")).d.turmas.find((x) => x.id === B.id);
   assert.strictEqual(ini.alunos, 4); assert.strictEqual(ini.avaliacoes, 1, "as avaliações trazidas não contam como testes por lançar");
 });
+
+test("Testes: lista por turma e período com o estado de cada teste", async (t) => {
+  const { servidor, entrar } = await arrancar();
+  t.after(() => servidor.close());
+  const adm = await entrar("admin@escola.pt");
+  await adm.chamar("POST", "/api/admin/professores", { upn: "rui@escola.pt", nome: "Rui" });
+  const rui = await entrar("rui@escola.pt");
+  const tid = (await adm.chamar("POST", "/api/turmas", { nome: "7.º A", ano_letivo: "2026/2027", ano: 7 })).d.id;
+  await adm.chamar("POST", `/api/turmas/${tid}/alunos`, { texto: "1 Ana Silva\n2 Bruno Costa" });
+  const tu = (await adm.chamar("GET", "/api/turmas/" + tid)).d, per = tu.periodos[0].id, [ana, bruno] = tu.alunos.map((a) => a.id);
+  let d = (await adm.chamar("GET", "/api/testes")).d;
+  assert.strictEqual(d.turmas.length, 1); assert.strictEqual(d.turmas[0].alunos, 2); assert.strictEqual(d.turmas[0].foco, per); assert.deepStrictEqual(d.turmas[0].periodos[0].testes, []);
+  const t1 = (await adm.chamar("POST", `/api/periodos/${per}/avaliacoes`, { titulo: "Teste 1" })).d.id;
+  const t2 = (await adm.chamar("POST", `/api/periodos/${per}/avaliacoes`, { titulo: "Trabalho", maximo: 20 })).d.id;
+  await adm.chamar("PUT", `/api/avaliacoes/${t1}/grelha`, { itens: [{ nome: "1.", cotacao: 60 }, { nome: "2.", cotacao: 40 }] });
+  const itens = (await adm.chamar("GET", `/api/avaliacoes/${t1}/grelha`)).d.itens;
+  await adm.chamar("PUT", `/api/avaliacoes/${t1}/grelha/notas`, { linhas: [{ aluno: ana, item: itens[0].id, nota: "30" }, { aluno: ana, item: itens[1].id, nota: "20" }] });
+  await adm.chamar("PUT", `/api/avaliacoes/${t2}/notas`, { linhas: [{ aluno: ana, nota: "10" }, { aluno: bruno, nota: "20" }] });
+  d = (await adm.chamar("GET", "/api/testes?turma=" + tid)).d;
+  const [a, b] = d.turmas[0].periodos[0].testes;
+  assert.deepStrictEqual([a.titulo, a.n_itens, a.com_nota, a.media], ["Teste 1", 2, 1, 50]);
+  assert.deepStrictEqual([b.titulo, b.n_itens, b.com_nota, b.media], ["Trabalho", 0, 2, 75]);
+  assert.deepStrictEqual((await rui.chamar("GET", "/api/testes")).d.turmas, [], "cada docente só vê os seus testes");
+  assert.deepStrictEqual((await rui.chamar("GET", "/api/testes?turma=" + tid)).d.turmas, []);
+});

@@ -57,7 +57,7 @@
     const nome = (EINK.eu.nome || "").split(" ")[0];
     mostrar(`${EINK.avisoSegredo()}<section class="heroi"><div><p class="heroi-data">${esc(dataHoje())}</p><h1>${saudacao()}${nome ? ", " + esc(nome) : ""}</h1><p class="heroi-grupo" id="heroi-grupo"></p><p class="heroi-sub" id="heroi-sub">A preparar o teu resumo…</p></div>
         <div class="heroi-acoes" id="heroi-acoes"><a class="botao grande" href="#/notas">Abrir notas</a></div></section>
-      <div class="kpis" id="kpis"></div><section id="criterios-grupo"></section><section id="por-fazer"></section><div id="alertas"></div>
+      <div class="kpis" id="kpis"></div><section id="criterios-grupo"></section><section id="como-funciona" class="painel ig-inicio"><h2>Como funciona, em 4 passos</h2>${EINK.testes.comoFunciona()}<p class="linha"><a class="botao" href="#/testes">Testes e grelhas</a><a class="botao sec" href="#/ajuda">Ajuda: como se faz</a></p></section><section id="por-fazer"></section><div id="alertas"></div>
       <h2>As minhas turmas</h2><p class="pequeno turmas-dica">Para lançar notas, escolhe o período da turma (por exemplo «1.º período»). Tocar no cartão abre o período atual.</p><div class="turmas-grelha" id="turmas"><p class="pequeno">A carregar…</p></div>
       <h2>Ferramentas de sala</h2><div class="cartoes ferramentas"><a class="cartao cartao-aula" href="#/aula"><span class="icone" aria-hidden="true">▶️</span><span>Começar a aula<small>Chamada, plano e lembretes</small></span></a>${EINK.favoritas().filter((f) => f[3] !== "#/aula").map((f) => EINK.cartaoFerramenta(f)).join("")}<a class="cartao sec" href="#/sala"><span class="icone" aria-hidden="true">🧰</span><span>Todas as ferramentas<small>Sala de aula: ${EINK.FERRAMENTAS.length} atividades</small></span></a></div>`);
     try {
@@ -80,7 +80,7 @@
         $("#cg-escolher").onclick = () => EINK.escolherDisciplinas(depoisDeEscolher);
       }
       $("#heroi-sub").textContent = T.turmas ? `${T.turmas} turma${T.turmas === 1 ? "" : "s"} e ${T.alunos} aluno${T.alunos === 1 ? "" : "s"}${T.acompanhar ? `. ${T.acompanhar} a precisar de atenção.` : "."}` : "Começa por criar a tua primeira turma.";
-      $("#heroi-acoes").innerHTML = (ultima ? `<a class="botao grande" href="#/pauta/${ultima.id}">Continuar: ${esc(ultima.nome)}</a>` : r.turmas.length && r.turmas[0].foco ? `<a class="botao grande" href="#/pauta/${r.turmas[0].foco.id}">Abrir a pauta de ${esc(r.turmas[0].nome)}</a>` : "") + (T.turmas ? `<a class="botao sec grande" href="#/notas">Todas as notas</a>` : `<a class="botao grande" href="#/turmas">Criar turma</a>`);
+      $("#heroi-acoes").innerHTML = (ultima ? `<a class="botao grande" href="#/pauta/${ultima.id}">Continuar: ${esc(ultima.nome)}</a>` : r.turmas.length && r.turmas[0].foco ? `<a class="botao grande" href="#/pauta/${r.turmas[0].foco.id}">Abrir a pauta de ${esc(r.turmas[0].nome)}</a>` : "") + (T.turmas ? `<a class="botao sec grande" href="#/testes">Corrigir um teste</a><a class="botao sec grande" href="#/notas">Todas as notas</a>` : `<a class="botao grande" href="#/turmas">Criar turma</a>`);
       $("#kpis").innerHTML = [[T.turmas, T.turmas === 1 ? "turma" : "turmas"], [T.alunos, T.alunos === 1 ? "aluno" : "alunos"], [T.media === null ? "–" : n1(T.media), "média geral (%)"], [T.acompanhar, "a acompanhar"]].map(([v, l], i) => `<div class="kpi k${i}"><strong>${v}</strong><span>${l}</span></div>`).join("");
       // O que falta fazer: o passo seguinte em cada turma, para ninguém ficar sem saber por onde continuar.
       const falta = [];

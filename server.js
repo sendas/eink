@@ -420,6 +420,22 @@ function criarServidor(env = process.env) {
   // Testes do docente que já têm grelha (para copiar a estrutura para outro teste).
   rota("GET", "/api/grelhas", (c) => db.prepare(`SELECT a.id, a.titulo, a.maximo, d.nome AS periodo, t.nome AS turma, t.ano_letivo, (SELECT COUNT(*) FROM itens WHERE avaliacao_id = a.id) AS n_itens
     FROM avaliacoes a JOIN periodos d ON d.id = a.periodo_id JOIN turmas t ON t.id = d.turma_id WHERE t.prof_id = ? AND EXISTS (SELECT 1 FROM itens WHERE avaliacao_id = a.id) ORDER BY t.nome, d.ordem, a.ordem`).all(c.p.id));
+  // Todos os testes e trabalhos do docente, por turma e período, com o estado de cada um (para a página «Testes» e o separador da turma).
+  rota("GET", "/api/testes", (c, u) => {
+    const so = u.searchParams.get("turma") ? inteiro(u.searchParams.get("turma")) : null;
+    const ts = db.prepare("SELECT id, nome, ano_letivo, ano FROM turmas WHERE prof_id = ? AND arquivada = 0 ORDER BY ano, nome").all(c.p.id).filter((t) => so === null || t.id === so);
+    return { turmas: ts.map((t) => {
+      const alunos = db.prepare("SELECT COUNT(*) AS n FROM alunos WHERE turma_id = ? AND estado = ''").get(t.id).n;
+      const periodos = db.prepare("SELECT id, nome, fechado FROM periodos WHERE turma_id = ? ORDER BY ordem, id").all(t.id).map((d) => ({ id: d.id, nome: d.nome, fechado: !!d.fechado,
+        testes: db.prepare(`SELECT a.id, a.titulo, a.tipo, a.data, a.maximo, a.peso, (SELECT COUNT(*) FROM itens WHERE avaliacao_id = a.id) AS n_itens,
+          (SELECT COUNT(*) FROM notas n JOIN alunos l ON l.id = n.aluno_id WHERE n.avaliacao_id = a.id AND n.valor IS NOT NULL AND l.estado = '') AS com_nota,
+          (SELECT AVG(n.valor * 100.0 / a.maximo) FROM notas n JOIN alunos l ON l.id = n.aluno_id WHERE n.avaliacao_id = a.id AND n.valor IS NOT NULL AND l.estado = '') AS media
+          FROM avaliacoes a WHERE a.periodo_id = ? AND a.trazida = 0 ORDER BY a.ordem, a.id`).all(d.id).map((x) => ({ ...x, media: x.media === null ? null : Math.round(x.media * 10) / 10 })) }));
+      let foco = periodos.find((p) => !p.fechado) || periodos[0] || null;
+      for (const p of periodos) if (p.testes.length && !p.fechado) foco = p;
+      return { ...t, alunos, periodos, foco: foco ? foco.id : null };
+    }) };
+  });
   // Copia só a estrutura (questões, grupos, cotações e ordem) de outro teste do mesmo docente; as pontuações dos alunos não se copiam.
   rota("POST", "/api/avaliacoes/:id/grelha/copiar", (c) => {
     const a = existe(avalDe(c.p, c.id[0]));

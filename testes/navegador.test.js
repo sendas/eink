@@ -144,7 +144,7 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   await p.click("#tu-sairam summary"); await p.click("[data-voltar]"); await p.waitForFunction(() => document.querySelectorAll(".tu-cartao").length === 3);
   assert.match(await p.textContent(".tu-cartao:has-text('Bruno Miguel Costa')"), /1 observação/);
   for (const sep of ["Intercalares", "Aula", "Definições", "Pauta"]) { await p.click(`.tu-sep a:has-text('${sep}')`); await p.waitForSelector(`.tu-sep a[aria-current]:has-text('${sep}')`); }
-  await p.click("a:has-text('Abrir pauta') >> nth=0"); await p.waitForSelector("#f-aval");
+  await p.click("a:has-text('Abrir pauta') >> nth=0"); await p.waitForSelector("#f-aval", { state: "attached" }); await p.click(".nova-aval summary");
   await p.fill("#f-aval [name=titulo]", "Teste 1"); await p.fill("#f-aval [name=maximo]", "20"); await p.click("#f-aval button");
   await p.waitForSelector("input.nota"); await p.waitForTimeout(500); // a pauta ainda se redesenha depois do primeiro aparecimento
   for (let t = 0; t < 3; t++) { // a pauta pode redesenhar-se logo a seguir a abrir e perder o que se escreveu: repete
@@ -158,11 +158,26 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   assert.strictEqual(await p.inputValue("input[data-nivel] >> nth=0"), "4", "o comportamento lançado volta a aparecer ao reabrir a pauta");
 
   // Grelha do teste: 5 questões de 10 pontos, e pontuações
-  const hrefGrelha = await p.getAttribute("a:has-text('Grelha')", "href");
-  await ir(hrefGrelha.replace(/^#/, ""), "#i-varias");
-  await p.click("#i-varias"); await p.click("#i-gravar");
+  // O caminho para a grelha está à vista: cartão do teste por cima da pauta e botão na coluna
+  assert.match(await p.textContent("#te-faixa .te-cartao"), /Teste 1/);
+  assert.match(await p.textContent("th.col-av .av-grelha"), /Criar grelha/);
+  const hrefGrelha = await p.getAttribute("th.col-av a.av-grelha", "href");
+  await ir(hrefGrelha.replace(/^#/, ""), "#f-rapido");
+  assert.match(await p.textContent(".ig-grelha .ig-passo.ativo"), /Questões e cotações/, "os passos dizem onde se está");
+  await p.fill("#f-rapido [name=n]", "5"); await p.fill("#f-rapido [name=total]", "50"); await p.click("#f-rapido button");
   await p.waitForSelector(".g-nota");
-  assert.match(await p.textContent("#i-total"), /50/);
+  assert.strictEqual(await p.locator("th.th-q").count(), 5, "a grelha fica feita com as 5 questões");
+  assert.match(await p.textContent(".ig-grelha .ig-passo.feito"), /5 questões, 50 pontos/);
+  // Página «Testes»: o cartão diz o passo, e «+ Novo teste» cria um teste e abre logo a grelha
+  await p.click("#nav-testes"); await p.waitForSelector(".te-cartao");
+  assert.match(await p.textContent(".te-cartao[data-teste] .te-estado"), /falta corrigir/);
+  assert.match(await p.textContent(".te-cartao .te-abrir"), /Corrigir na grelha/);
+  await p.click("#te-novo"); await p.waitForSelector("#f-teste");
+  await p.fill("#f-teste [name=titulo]", "Ficha 2"); await p.click("#f-teste button");
+  await p.waitForSelector("#f-rapido"); assert.match(await p.textContent("h1"), /Ficha 2/);
+  await p.click("a:has-text('← Testes')"); await p.waitForFunction(() => document.querySelectorAll(".te-cartao").length === 2);
+  assert.match(await p.textContent(".te-cartao:has-text('Ficha 2') .te-abrir"), /Criar a grelha de correção/);
+  await p.click(".te-cartao:has-text('Teste 1') .te-abrir"); await p.waitForSelector(".g-nota");
   await p.fill(".g-nota >> nth=0", "8"); await p.press(".g-nota >> nth=0", "Tab");
   await p.waitForFunction(() => document.querySelector('[data-t="total"]').textContent === "8");
 

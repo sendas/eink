@@ -742,3 +742,63 @@ th small { font-weight: 500; }
 }
 body.projetar .nav-baixo { display: none !important; }
 @media print { .nav-baixo, .rodape, .tu-sep, .tu-marca { display: none !important; } .tu-cartoes { grid-template-columns: repeat(3, 1fr); } .tu-cartao, .painel { box-shadow: none; break-inside: avoid; } .fi-cab .foto-bot { display: inline-block !important; } }
+
+/* Infografias dos passos e cartões dos testes (página Testes, pauta, grelha, Início) */
+.ig-passos { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .8rem 1.6rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); counter-reset: none; }
+.ig-passo { position: relative; display: grid; grid-template-columns: auto 1fr; gap: .25rem .7rem; align-items: center; padding: .8rem .9rem; border: 1.5px solid var(--linha); border-radius: 16px; background: var(--cartao); }
+.ig-passo:not(:last-child)::after { content: ""; position: absolute; right: -1.15rem; top: 50%; width: .6rem; height: .6rem; border-top: 2.5px solid var(--linha-forte); border-right: 2.5px solid var(--linha-forte); transform: translateY(-50%) rotate(45deg); }
+.ig-n { grid-row: 1 / span 2; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--afundado); color: var(--suave); font-weight: 700; }
+.ig-ico { grid-column: 2; width: 2.6rem; height: 2.6rem; fill: none; stroke: var(--marca); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ig-ico .ig-visto { stroke: var(--n4-texto); stroke-width: 3; }
+.ig-txt { grid-column: 1 / -1; display: grid; gap: .15rem; }
+.ig-txt strong { font-size: 1rem; } .ig-txt span { font-size: .88rem; color: var(--suave); }
+.ig-txt a { color: var(--texto); }
+.ig-passo.ativo { border-color: var(--marca); background: var(--marca-fundo); }
+.ig-passo.ativo .ig-n { background: var(--marca); color: var(--sobre-marca); }
+.ig-passo.feito .ig-n { background: var(--n4-fundo); color: var(--n4-texto); }
+.ig-mini .ig-passo { padding: .5rem .7rem; } .ig-mini .ig-txt { grid-column: 2; } .ig-mini .ig-n { grid-row: auto; width: 1.6rem; height: 1.6rem; font-size: .85rem; }
+.ig-inicio h2 { margin-top: 0; }
+.te-intro { color: var(--suave); margin-top: 0; }
+.te-topo { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: end; }
+.te-topo label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 600; color: var(--suave); }
+.te-topo .te-procura { flex: 1 1 12rem; } .te-topo input, .te-topo select { min-height: 44px; font-size: 1rem; } .te-procura input { width: 100%; box-sizing: border-box; }
+.te-turma h2 { margin: 1.6rem 0 .3rem; } .te-turma h2 a { color: var(--texto); text-decoration: none; } .te-turma h2 a:hover { text-decoration: underline; }
+.te-turma[hidden], .te-cartao[hidden] { display: none; }
+.te-per-tit { margin: .9rem 0 .5rem; font-size: 1rem; color: var(--suave); display: flex; flex-wrap: wrap; gap: .6rem; align-items: baseline; }
+.te-grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
+.te-cartao { background: var(--cartao); border: 1.5px solid var(--linha); border-radius: 20px; box-shadow: var(--sombra); padding: 1rem 1.1rem; display: grid; gap: .6rem; align-content: start; }
+.te-cartao header { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; }
+.te-cartao h3 { margin: 0; font-size: 1.15rem; flex: 1 1 100%; overflow-wrap: anywhere; }
+.te-tipo { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 999px; background: var(--afundado); color: var(--suave); }
+.te-mini { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.te-mini li { display: grid; gap: .1rem; justify-items: center; text-align: center; padding: .45rem .2rem; border-radius: 12px; background: var(--afundado); font-size: .78rem; color: var(--suave); }
+.te-mini li span { display: grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--cartao); font-weight: 700; font-size: .72rem; }
+.te-mini li strong { font-size: 1.05rem; color: var(--texto); }
+.te-mini li.ok { background: var(--n4-fundo); color: var(--n4-texto); } .te-mini li.ok strong { color: var(--n4-texto); }
+.te-mini li.meio { background: var(--n3-fundo); color: var(--n3-texto); } .te-mini li.meio strong { color: var(--n3-texto); }
+.te-barra { height: .5rem; border-radius: 999px; background: var(--afundado); overflow: hidden; }
+.te-barra div { height: 100%; background: var(--marca); border-radius: 999px; }
+.te-estado { margin: 0; font-size: .9rem; color: var(--suave); }
+.te-novo .te-estado, .te-pronta .te-estado { color: var(--n2-texto); font-weight: 600; }
+.te-acoes { margin: 0; } .te-acoes .botao { flex: 1 1 auto; justify-content: center; text-align: center; }
+.te-sem { color: var(--suave); }
+.te-faixa { margin: 1rem 0; }
+.te-faixa-cab { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.te-faixa-cab h2, .te-tab-tit { margin: 0; }
+.te-tab-tit { margin-top: 1.4rem; scroll-margin-top: 6rem; }
+.te-dlg { width: min(38rem, 94vw); }
+.te-dlg #te-max[hidden] { display: none; }
+table.folha th.col-av .av-grelha, .av-grelha { display: inline-block; margin-top: .25rem; padding: .15rem .55rem; border-radius: 999px; background: var(--marca); color: var(--sobre-marca); font-size: .78rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.av-grelha:hover { filter: brightness(1.1); }
+.g-rapido h2 { margin-top: 0; } .g-rapido { border-color: var(--marca); }
+.g-rapido input { min-height: 44px; font-size: 1.05rem; width: 8rem; }
+@media (max-width: 760px) {
+  .ig-passos { grid-template-columns: 1fr; gap: 1.1rem; }
+  .ig-passo:not(:last-child)::after { right: auto; left: 1.55rem; top: auto; bottom: -.85rem; transform: rotate(135deg); }
+  .ig-passo { grid-template-columns: auto auto 1fr; } .ig-txt { grid-column: 3; grid-row: 1 / span 2; } .ig-n { grid-row: 1 / span 2; } .ig-ico { grid-column: 2; grid-row: 1 / span 2; width: 2.2rem; height: 2.2rem; }
+  .ig-mini .ig-passo { grid-template-columns: auto 1fr; } .ig-mini .ig-txt { grid-column: 2; }
+  .te-grelha { grid-template-columns: 1fr; }
+  .nav-baixo { grid-template-columns: repeat(6, 1fr); } .nav-baixo > a, .nb-mais summary { font-size: .68rem; }
+  .te-topo > button { width: 100%; }
+}
+@media print { .te-faixa, .ig-passos, .av-grelha { display: none !important; } }

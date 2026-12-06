@@ -17,8 +17,18 @@
       for (const i of itens) { const u = grupos[grupos.length - 1]; if (u && u.nome === i.grupo) u.n++; else grupos.push({ nome: i.grupo, n: 1 }); }
       const temGrupos = grupos.some((g) => g.nome);
       const medias = itens.map((i) => { const v = d.alunos.map((al) => al.marcas[i.id]).filter((x) => x !== undefined); return v.length ? (v.reduce((z, x) => z + x, 0) / v.length / i.cotacao) * 100 : null; });
-      mostrar(`<p><a href="#/pauta/${a.periodo_id}">← Pauta</a></p><h1>Grelha: ${esc(a.titulo)}</h1>
-        <details class="painel" ${itens.length ? "" : "open"}><summary><strong>Questões e cotações</strong> · máximo ${num(a.maximo)} pontos · <span class="pequeno">clica para editar</span></summary>
+      const corrigidos = d.alunos.filter((al) => al.total !== null).length, todos = d.alunos.length;
+      mostrar(`<p class="linha"><a href="#/testes">← Testes</a><a href="#/pauta/${a.periodo_id}">Pauta deste período</a></p><h1>Grelha: ${esc(a.titulo)}</h1>
+        ${EINK.testes.passos([
+          { ico: "teste", tit: "1. Questões e cotações", txt: itens.length ? `${itens.length} ${itens.length === 1 ? "questão" : "questões"}, ${num(a.maximo)} pontos` : "Diz quantas questões tem o teste", feito: !!itens.length },
+          { ico: "grelha", tit: "2. Corrigir", txt: itens.length ? `${corrigidos} de ${todos} alunos com pontuação` : "Pontuação de cada aluno em cada questão", feito: !!itens.length && todos > 0 && corrigidos === todos },
+          { ico: "pauta", tit: "3. Pauta", txt: "A nota de cada aluno passa sozinha para a pauta", href: "#/pauta/" + a.periodo_id, feito: !!itens.length && todos > 0 && corrigidos === todos }],
+          !itens.length ? 1 : corrigidos < todos ? 2 : 3, "ig-3 ig-grelha")}
+        ${itens.length ? "" : `<section class="painel g-rapido" id="g-rapido"><h2>Começa por aqui: quantas questões tem o teste?</h2>
+          <p class="pequeno">Crio a grelha com as questões numeradas e a mesma cotação em cada uma. Depois mudas os nomes e as cotações à vontade.</p>
+          <form class="linha" id="f-rapido"><label>Número de questões<input name="n" type="number" min="1" max="60" value="10" required></label><label>Total do teste (pontos)<input name="total" type="number" min="1" max="1000" step="any" value="100" required></label><button class="grande">Criar a grelha</button></form>
+          <p class="pequeno">Também podes escrever as questões uma a uma em «Questões e cotações», ou copiar a grelha de outro teste em «Reutilizar e partilhar».</p></section>`}
+        <details class="painel" id="g-questoes"><summary><strong>Questões e cotações</strong> · máximo ${num(a.maximo)} pontos · <span class="pequeno">clica para editar</span></summary>
           <table><thead><tr><th>Grupo (opcional)</th><th>Questão</th><th>Cotação</th><th></th></tr></thead><tbody id="itens">${itens.map((i) => `<tr data-id="${i.id}"><td><input class="i-grupo" value="${esc(i.grupo)}" maxlength="60" placeholder="Grupo I"></td><td><input class="i-nome" value="${esc(i.nome)}" maxlength="80"></td><td><input class="i-cot nota" value="${num(i.cotacao)}" inputmode="decimal"></td><td class="linha"><button class="sec i-sobe" type="button" aria-label="Subir questão">↑</button><button class="sec i-desce" type="button" aria-label="Descer questão">↓</button><button class="perigo i-del" type="button" aria-label="Retirar questão">✕</button></td></tr>`).join("")}</tbody></table>
           <p class="linha"><button class="sec" id="i-add" type="button">+ Questão</button><button class="sec" id="i-varias" type="button">+ Várias de uma vez</button></p>
           <p id="i-total"></p>
@@ -39,6 +49,16 @@
           <tfoot><tr><th></th><th>% de acerto por questão</th>${medias.map((m) => `<td class="num">${m === null ? "" : num(m)}</td>`).join("")}<td></td><td></td></tr></tfoot></table></div>
           <p class="pequeno">Escreve a pontuação de cada aluno em cada questão (por exemplo «1,5» ou «3/4»). Os totais passam para a pauta automaticamente.</p>` : `<p class="pequeno">Define as questões do teste para poderes lançar a pontuação de cada aluno em cada uma.</p>`}`);
 
+      if ($("#f-rapido")) $("#f-rapido").onsubmit = async (ev) => {
+        ev.preventDefault(); const n = Number(ev.target.n.value), tot = lerNum(ev.target.total.value);
+        if (!(n >= 1 && n <= 60) || !(tot > 0)) return aviso("Escreve um número de questões de 1 a 60 e um total maior que 0.", true);
+        // Cotações iguais com duas casas; a última acerta a soma.
+        const cada = Math.floor((tot / n) * 100) / 100, lista = Array.from({ length: n }, (_, k) => ({ nome: `${k + 1}.`, grupo: "", cotacao: k === n - 1 ? Math.round((tot - cada * (n - 1)) * 100) / 100 : cada }));
+        try { d = await api("PUT", `/api/avaliacoes/${id}/grelha`, { itens: lista }); } catch (e) {
+          if (/serão apagadas/.test(e.message) && confirm("Este teste já tem notas lançadas diretamente. Ao criar a grelha, essas notas são apagadas e passam a vir das pontuações. Continuar?")) d = await api("PUT", `/api/avaliacoes/${id}/grelha`, { itens: lista, substituir: true }); else return;
+        }
+        a.maximo = d.avaliacao.maximo; aviso("Grelha criada. Escreve a pontuação de cada aluno em cada questão."); desenhar();
+      };
       const corpo = $("#itens");
       const lerItens = () => $$("tr", corpo).map((tr) => ({ id: tr.dataset.id ? Number(tr.dataset.id) : undefined, grupo: $(".i-grupo", tr).value, nome: $(".i-nome", tr).value, cotacao: lerNum($(".i-cot", tr).value) }));
       const total = () => { const t = Math.round(lerItens().reduce((z, i) => z + (i.cotacao || 0), 0) * 100) / 100; $("#i-total").innerHTML = `Máximo do teste: <strong>${num(t)}</strong> pontos`; };
