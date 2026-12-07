@@ -57,6 +57,8 @@ table input, table select, .folha input, .folha select { min-height: 0; }
 /* Cabeçalho com o logótipo (cinco barras, a última em laranja) */
 .marca { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--texto); }
 .marca svg { width: 36px; height: 36px; flex: none; }
+.marca .marca-logo { flex: none; display: block; width: 36px; height: 36px; }
+.ln-topo .marca .marca-logo, .ln-rodape .marca-logo { width: 40px; height: 40px; }
 .logo-fundo { fill: var(--logo-fundo); } .logo-barra { fill: var(--logo-barra); } .logo-ultima { fill: var(--logo-ultima); }
 .marca-nome { font-size: 1.5rem; line-height: 1; white-space: nowrap; letter-spacing: -0.02em; }
 .marca-nome .a { color: var(--texto); } .marca-nome .v { color: var(--marca); }
