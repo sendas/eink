@@ -7,7 +7,7 @@
   if (EINK.eu.local) document.querySelectorAll('[data-so="local"]').forEach((x) => { x.hidden = false; });
   // Menu «Mais» da barra de baixo (telemóvel): fecha ao escolher e ao tocar fora.
   document.addEventListener("click", (e) => { const m = document.querySelector(".nb-mais[open]"); if (m && (!e.target.closest(".nb-mais") || e.target.closest(".nb-lista a, .nb-lista button"))) m.open = false; });
-  if (EINK.eu.versao) { const v = document.getElementById("versao"); v.textContent = "v" + EINK.eu.versao; v.hidden = false; }
+  if (EINK.eu.versao) { const v = document.getElementById("versao"); v.textContent = "v" + EINK.eu.versao; v.setAttribute("aria-label", "Versão " + EINK.eu.versao + ". Ver o que mudou"); v.hidden = false; }
   if (EINK.eu.grelhas_novas) {
     const b = document.getElementById("nav-modelos-n"); b.textContent = EINK.eu.grelhas_novas; b.hidden = false;
     try { if (!sessionStorage.getItem("eink.modelosAviso")) { sessionStorage.setItem("eink.modelosAviso", "1"); EINK.aviso(`Recebeste ${EINK.eu.grelhas_novas} grelha${EINK.eu.grelhas_novas === 1 ? "" : "s"} de colegas. Vê em «Modelos».`); } } catch { /* sem sessionStorage */ }

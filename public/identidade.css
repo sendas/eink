@@ -246,7 +246,8 @@ table.folha thead th.crit, table.folha thead th.g0:not(.crit), table.folha thead
 .nav-badge[hidden] { display: none; }
 /* Cabeçalho numa só linha em ecrãs médios: etiqueta beta mais curta e menos espaço entre ligações */
 @media (max-width: 1420px) { .beta-pill .bp-l { display: none; } .beta-pill .bp-m { display: inline; } .topo nav a { padding-left: .55rem; padding-right: .55rem; } }
-@media (max-width: 1300px) { .topo .versao { display: none; } }
+/* A versão fica sempre à vista no cabeçalho; em ecrãs médios, mais compacta. */
+@media (max-width: 1300px) { .topo .versao { padding: .05rem .4rem; font-size: .74rem; } .topo { flex-wrap: wrap; row-gap: .3rem; } }
 
 /* Campo «Para» com sugestões, como no Outlook */
 .dest { position: relative; margin: .6rem 0; }
@@ -280,7 +281,7 @@ table.folha thead th.crit, table.folha thead th.g0:not(.crit), table.folha thead
 /* Telemóvel: cabeçalho numa grelha de três colunas (logótipo, etiqueta beta, tema e Sair) e menu por baixo; nada passa da largura do ecrã */
 @media (max-width: 760px) {
   .topo { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .topo .versao { display: none; }
+  .topo .versao { grid-column: 1 / -1; grid-row: 2; justify-self: start; border: 0; padding: 0; font-size: .74rem; }
   .topo .beta-pill { grid-column: 2; grid-row: 1; justify-self: start; }
   .topo .utilizador { grid-column: 3; grid-row: 1; justify-self: end; }
   .marca-nome { font-size: 1.25rem; }
