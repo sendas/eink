@@ -63,6 +63,7 @@ table input, table select, .folha input, .folha select { min-height: 0; }
 .marca-nome { font-size: 1.5rem; line-height: 1; white-space: nowrap; letter-spacing: -0.02em; }
 .marca-nome .a { color: var(--texto); } .marca-nome .v { color: var(--marca); }
 .versao { font-family: var(--letra); }
+.ln-versao { font-size: .78rem; font-weight: 600; padding: .1rem .5rem; border: 1px solid var(--linha); border-radius: 999px; color: var(--suave); white-space: nowrap; }
 .regua { display: flex; height: 6px; gap: 3px; padding: 0 1.4rem; margin: 0; background: transparent; }
 .regua i { display: block; border-radius: 4px; }
 .regua i:nth-child(1) { flex: 20; background: var(--n1-fundo); border-radius: 999px 4px 4px 999px; }
