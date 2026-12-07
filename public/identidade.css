@@ -117,10 +117,38 @@ table input, table select, .folha input, .folha select { min-height: 0; }
 .ln-titulo { margin: 0; font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.15; text-transform: none; color: var(--texto); }
 .ln-cab { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
 .ln-cab p { margin: 0; font-size: 16px; line-height: 26px; color: var(--suave); }
-.ln-passos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
-.ln-passos li { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 20px; background: var(--fundo); }
-.ln-passos .n { font-family: var(--letra-titulo); font-size: 32px; font-weight: 600; color: var(--marca); }
-.ln-passos strong { font-size: 17px; }
+/* «Como funciona» da entrada: cinco passos ligados por uma linha, cada um com um desenho do que acontece */
+.ln-passos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; counter-reset: none; }
+.ln-passos li { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--cartao); border: 1.5px solid var(--linha); }
+.ln-passos li:not(:last-child)::after { content: ""; position: absolute; z-index: 1; right: -14px; top: 33px; width: 9px; height: 9px; border-top: 3px solid var(--marca); border-right: 3px solid var(--marca); transform: rotate(45deg); }
+.ln-passos > li > .n { position: absolute; z-index: 2; left: 14px; top: 14px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--marca); color: var(--sobre-marca); font-family: var(--letra-titulo); font-size: 22px; font-weight: 600; box-shadow: 0 0 0 4px var(--cartao); }
+.ln-passo-fig { border-radius: 16px; background: var(--fundo); padding: 14px 10px 10px; }
+.ln-ig { display: block; width: 100%; height: auto; max-height: 150px; }
+.ln-ig .f { fill: var(--cartao); stroke: var(--linha-forte); stroke-width: 1.5; }
+.ln-ig .h { fill: var(--afundado); }
+.ln-ig .l { fill: var(--linha-forte); opacity: .55; }
+.ln-ig .a { fill: var(--n4-fundo); stroke: var(--n4-texto); stroke-width: 1.5; } .ln-ig .b { fill: var(--n3-fundo); stroke: var(--n3-texto); stroke-width: 1.5; } .ln-ig .c { fill: var(--n2-fundo); stroke: var(--n2-texto); stroke-width: 1.5; }
+.ln-ig .n1 { fill: var(--n1-fundo); } .ln-ig .n2 { fill: var(--n2-fundo); } .ln-ig .n3 { fill: var(--n3-fundo); } .ln-ig .n4 { fill: var(--n4-fundo); } .ln-ig .n5 { fill: var(--n5-fundo); }
+.ln-ig .s { fill: none; stroke: var(--marca); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ln-ig .m { fill: var(--texto); }
+.ln-ig .e { fill: var(--n4-fundo); stroke: var(--marca); stroke-width: 2.5; stroke-linejoin: round; }
+.ln-ig .v { fill: none; stroke: var(--marca); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.ln-ig .t { font-family: var(--letra); font-weight: 700; fill: var(--texto); }
+.ln-ig .t.g { font-size: 13px; } .ln-ig .t.p { font-size: 9px; fill: var(--suave); } .ln-ig .t.x { font-size: 10px; } .ln-ig .t.n5t { font-size: 10px; fill: var(--n5-texto); }
+.ln-passo-txt { display: grid; gap: 4px; }
+.ln-passos strong { font-size: 17px; line-height: 1.25; }
+.ln-passo-txt span { font-size: 14px; color: var(--suave); line-height: 1.4; }
+@media (max-width: 1100px) { .ln-passos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ln-passos li:nth-child(3)::after { display: none; } }
+@media (max-width: 760px) {
+  .ln-passos { grid-template-columns: 1fr; gap: 14px; padding-left: 26px; }
+  .ln-passos li { gap: 12px; padding: 14px; }
+  .ln-passos li::before { content: ""; position: absolute; left: -27px; top: -16px; bottom: -16px; width: 3px; background: var(--marca); opacity: .35; }
+  .ln-passos li:first-child::before { top: 50%; } .ln-passos li:last-child::before { bottom: 50%; }
+  .ln-passos li:not(:last-child)::after, .ln-passos li:nth-child(3)::after { display: none; }
+  .ln-passos > li > .n { left: -46px; top: 50%; transform: translateY(-50%); box-shadow: 0 0 0 4px var(--fundo); }
+  .ln-passo-fig { padding: 10px; } .ln-ig { max-height: 170px; }
+  .ln-passos strong { font-size: 16px; }
+}
 .ln-nota { display: flex; flex-wrap: wrap; gap: 48px; }
 .ln-nota > div { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .ln-pesos { display: flex; height: 48px; border-radius: 12px; overflow: hidden; margin-top: 8px; }
