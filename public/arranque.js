@@ -37,6 +37,7 @@
     if (EINK.eu.trocar && caminho !== "/senha") { location.hash = "#/senha"; return; }
     contarEcra(caminho);
     const area = "#/" + (caminho.split("/")[1] || "");
+    document.body.classList.remove("larga"); if (area !== "#/grelha" && document.body.classList.contains("cheio")) EINK.ecraInteiro();
     document.querySelectorAll(".topo nav a, .nav-baixo > a").forEach((a) => { if (a.getAttribute("href") === area || ((area === "#/pauta" || area === "#/intercalares") && a.getAttribute("href") === "#/notas") || (area === "#/grelha" && a.getAttribute("href") === "#/testes") || ((area === "#/turma" || area === "#/aluno") && a.getAttribute("href") === "#/turmas") || (a.getAttribute("href") === "#/sala" && EINK.FERRAMENTAS.some((f) => f[3] === area))) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     for (const [re, fn] of EINK.rotas) {
       const m = re.exec(caminho);

@@ -201,4 +201,12 @@ EINK.animarSorteio = (el, nomes, final, desenhar = (x) => esc(x)) => new Promise
 EINK.rotas = [
   [/^$|^\/$/, painel], [/^\/turmas$/, () => turmas(false)], [/^\/turmas-arquivadas$/, () => turmas(true)], [/^\/turma\/(\d+)$/, (id) => turma(+id)],
 ];
+// Ecrã inteiro: esconde o cabeçalho e o rodapé (classe «cheio») e, se o navegador deixar, usa o ecrã todo. Esc sai.
+EINK.ecraInteiro = (bt) => {
+  const liga = !document.body.classList.contains("cheio");
+  document.body.classList.toggle("cheio", liga);
+  if (bt) { bt.textContent = liga ? "Sair do ecrã inteiro" : "Ecrã inteiro"; bt.setAttribute("aria-pressed", String(liga)); }
+  try { if (liga && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!liga && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* sem ecrã inteiro do navegador fica só a página larga */ }
+};
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("cheio")) { document.body.classList.remove("cheio"); const b = document.getElementById("g-cheio"); if (b) { b.textContent = "Ecrã inteiro"; b.setAttribute("aria-pressed", "false"); } } });
 EINK.api = api; EINK.aviso = aviso; EINK.mostrar = mostrar; EINK.esc = esc; EINK.$ = $; EINK.$$ = $$;

@@ -859,3 +859,30 @@ table.folha th.col-av .av-grelha, .av-grelha { display: inline-block; margin-top
 .pesos-barra span { display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--sobre-marca); background: var(--marca); min-width: 2px; }
 .pesos-barra span.g1 { background: var(--n3-texto); } .pesos-barra span.g2 { background: var(--n2-texto); }
 .pesos-total { margin: .4rem 0; } .pesos-total.ok { color: var(--n4-texto); } .pesos-total.mal { color: var(--n1-texto); }
+
+/* Grelha a toda a largura (0.38.0): painel das definições à esquerda, tabela ao centro, ecrã inteiro */
+body.larga main { max-width: none; padding-left: 1rem; padding-right: 1rem; }
+.g-lay { display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.g-lay.sem-lado { grid-template-columns: minmax(0, 1fr); } .g-lay.sem-lado .g-lado { display: none; }
+.g-lado { position: sticky; top: calc(var(--topo-h, 4.6rem) + .6rem); max-height: calc(100vh - var(--topo-h, 4.6rem) - 1.2rem); overflow-y: auto; display: flex; flex-direction: column; gap: .7rem; padding: .2rem .5rem .6rem 0; font-size: .92rem; }
+.g-lado > * { margin: 0; flex: none; } .g-lado .g-voltar { gap: .9rem; }
+.g-lado .painel { padding: .8rem; } .g-lado h2 { font-size: 1.05rem; } .g-lado h3 { font-size: .95rem; }
+.g-lado .ig-passos { grid-template-columns: 1fr; gap: .5rem; margin: 0; }
+.g-lado .g-reuso-grid { grid-template-columns: 1fr; gap: .8rem; }
+.g-lado .cot-soma { margin: 0; padding: .7rem .8rem; gap: .5rem; }
+.g-lado #g-questoes table { display: table; width: 100%; } .g-lado #g-questoes th, .g-lado #g-questoes td { padding: .2rem .15rem; }
+.g-lado #g-questoes input { width: 100%; min-width: 0; padding: .3rem .35rem; } .g-lado #g-questoes .i-cot { width: 3rem; } .g-lado #g-questoes .i-nome { width: 3.2rem; } .g-lado #g-questoes .i-grupo { width: 4.6rem; } .g-lado #g-questoes thead th { font-size: .72rem; white-space: normal; line-height: 1.15; } .g-lado #g-questoes { overflow: hidden; }
+.g-lado #g-questoes td.linha { gap: .15rem; flex-wrap: nowrap; } .g-lado #g-questoes td.linha button { padding: 0; min-height: 0; width: 1.55rem; height: 1.55rem; font-size: .8rem; }
+.g-lado .g-rapido form { flex-direction: column; align-items: stretch; } .g-lado .g-rapido input { width: 100%; }
+.g-centro { min-width: 0; }
+.g-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-bottom: .6rem; }
+.g-barra h1 { margin: 0; font-size: 1.5rem; flex: 1 1 12rem; min-width: 0; } .g-barra-info { color: var(--suave); font-size: .9rem; }
+.g-centro .tabela-rolagem { max-height: calc(100vh - var(--topo-h, 4.6rem) - 7.5rem); overflow: auto; border: 1.5px solid var(--linha); border-radius: 14px; background: var(--cartao); }
+body.cheio .topo, body.cheio .regua, body.cheio .beta-faixa, body.cheio footer.rodape, body.cheio .nav-baixo, body.cheio .sug-botao { display: none !important; }
+body.cheio main { padding-top: .6rem; padding-bottom: .6rem; } body.cheio .g-lado { top: .6rem; max-height: calc(100vh - 1.2rem); } body.cheio .g-centro .tabela-rolagem { max-height: calc(100vh - 6.5rem); }
+@media (max-width: 1000px) {
+  .g-lay { grid-template-columns: 1fr; } .g-lado { position: static; max-height: none; overflow: visible; padding-right: 0; }
+  .g-centro .tabela-rolagem { max-height: none; }
+}
+.g-lado .ig-passo { grid-template-columns: auto 1fr; padding: .45rem .6rem; gap: .1rem .55rem; border-radius: 12px; } .g-lado .ig-passo::after { display: none; }
+.g-lado .ig-ico { display: none; } .g-lado .ig-txt { grid-column: 2; } .g-lado .ig-n { grid-row: 1 / span 2; width: 1.6rem; height: 1.6rem; font-size: .85rem; }

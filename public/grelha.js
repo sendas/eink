@@ -10,6 +10,10 @@
     let d = await api("GET", `/api/avaliacoes/${id}/grelha`);
     const a = d.avaliacao;
 
+    // Altura do cabeçalho fixo (pode ter duas linhas), para o painel e a tabela ficarem logo por baixo dele.
+    const medirTopo = () => { const t = document.querySelector(".topo"); document.documentElement.style.setProperty("--topo-h", (t && t.offsetParent !== null ? t.offsetHeight : 0) + "px"); };
+    if (!EINK._medeTopo) { EINK._medeTopo = true; const t = document.querySelector(".topo"); if (t && window.ResizeObserver) new ResizeObserver(medirTopo).observe(t); window.addEventListener("resize", medirTopo); }
+
     function desenhar() {
       const itens = d.itens, soma = itens.reduce((z, i) => z + i.cotacao, 0), dif = Math.round((100 - soma) * 100) / 100;
       // Cabeçalho com os grupos (Grupo I, II...) quando existem
@@ -18,7 +22,10 @@
       const temGrupos = grupos.some((g) => g.nome);
       const medias = itens.map((i) => { const v = d.alunos.map((al) => al.marcas[i.id]).filter((x) => x !== undefined); return v.length ? (v.reduce((z, x) => z + x, 0) / v.length / i.cotacao) * 100 : null; });
       const corrigidos = d.alunos.filter((al) => al.total !== null).length, todos = d.alunos.length;
-      mostrar(`<p class="linha"><a href="#/testes">← Testes</a><a href="#/pauta/${a.periodo_id}">Pauta deste período</a></p><h1>Grelha: ${esc(a.titulo)}</h1>
+      document.body.classList.add("larga");
+      const fechado = localStorage.getItem("eink.gLado") === "0";
+      mostrar(`<div class="g-lay${fechado ? " sem-lado" : ""}" id="g-lay"><aside class="g-lado" id="g-lado" aria-label="Definições do teste">
+        <p class="linha g-voltar"><a href="#/testes">← Testes</a><a href="#/pauta/${a.periodo_id}">Pauta deste período</a></p>
         ${EINK.testes.passos([
           { ico: "teste", tit: "1. Questões e cotações", txt: itens.length ? `${itens.length} ${itens.length === 1 ? "questão" : "questões"}, ${num(a.maximo)} pontos` : "Diz quantas questões tem o teste", feito: !!itens.length },
           { ico: "grelha", tit: "2. Corrigir", txt: itens.length ? `${corrigidos} de ${todos} alunos com pontuação` : "Pontuação de cada aluno em cada questão", feito: !!itens.length && todos > 0 && corrigidos === todos },
@@ -33,21 +40,25 @@
           <p class="linha"><button class="sec" id="i-add" type="button">+ Questão</button><button class="sec" id="i-varias" type="button">+ Várias de uma vez</button></p>
           <p id="i-total"></p>
           <p><button id="i-gravar" type="button">Guardar grelha</button> <button class="perigo" id="i-limpar" type="button">Remover a grelha</button></p></details>
+        ${itens.length ? `<div class="cot-soma" id="cot-soma"><strong>Soma das cotações: ${num(soma)}</strong>${Math.abs(dif) < 0.005 ? '<span class="est ok">100 % ✓</span>' : dif > 0 ? `<span class="est falta">Faltam ${num(dif)} para 100</span>` : `<span class="est passa">Passa 100 em ${num(-dif)}</span>`}
+            <button class="sec" id="cot-norm" type="button">Fazer somar 100</button><button class="sec" id="cot-igual" type="button">Dividir por igual</button>
+            <span class="pequeno">Escreve a cotação por baixo de cada questão. Ao fazer somar 100, as pontuações já lançadas ajustam-se na mesma proporção.</span></div>` : ""}
         <section class="painel g-reuso" id="g-partilha"><h2 style="margin-top:0">Reutilizar e partilhar</h2>
           <p class="pequeno">Copia só as questões, os grupos, as cotações e a ordem. As pontuações dos alunos não se copiam.</p>
           <div class="g-reuso-grid">
             <div><h3>Copiar de outro teste</h3><label>Teste de origem<select id="i-origem"><option value="">A carregar…</option></select></label><p><button class="sec" id="i-copiar" type="button">Copiar grelha</button></p></div>
             <div><h3>Os meus modelos</h3><label>Modelo<select id="i-modelo"><option value="">A carregar…</option></select></label><p class="linha"><button class="sec" id="i-usar-modelo" type="button">Usar este modelo</button><button class="sec" id="i-guardar-modelo" type="button">Guardar esta grelha como modelo</button></p><p><a href="#/modelos">Gerir modelos</a></p></div>
             <div><h3>Partilhar</h3><p class="pequeno">Com os colegas do teu grupo disciplinar ou com colegas à tua escolha.</p><p class="linha"><button class="sec" id="i-partilhar" type="button">Partilhar esta grelha com o meu grupo</button><button class="sec" id="i-enviar-colegas" type="button">Enviar a colegas</button></p></div>
-          </div></section>
-        ${itens.length ? `<h2>Pontuação dos alunos</h2>
-          <div class="cot-soma" id="cot-soma"><strong>Soma das cotações: ${num(soma)}</strong>${Math.abs(dif) < 0.005 ? '<span class="est ok">100 % ✓</span>' : dif > 0 ? `<span class="est falta">Faltam ${num(dif)} para 100</span>` : `<span class="est passa">Passa 100 em ${num(-dif)}</span>`}
-            <button class="sec" id="cot-norm" type="button">Fazer somar 100</button><button class="sec" id="cot-igual" type="button">Dividir por igual</button>
-            <span class="pequeno">Escreve a cotação por baixo de cada questão. Ao fazer somar 100, as pontuações já lançadas ajustam-se na mesma proporção.</span></div>
+          </div></section></aside>
+        <div class="g-centro"><div class="g-barra"><button class="sec g-bt-lado" id="g-bt-lado" type="button" aria-expanded="${!fechado}" aria-controls="g-lado">${fechado ? "Mostrar o painel" : "Esconder o painel"}</button><h1>Grelha: ${esc(a.titulo)}</h1><span class="g-barra-info">${itens.length ? `${corrigidos} de ${todos} alunos corrigidos` : ""}</span><button class="sec" id="g-cheio" type="button" aria-pressed="${document.body.classList.contains("cheio")}">${document.body.classList.contains("cheio") ? "Sair do ecrã inteiro" : "Ecrã inteiro"}</button></div>
+        ${itens.length ? `
           <div class="tabela-rolagem"><table><thead>${temGrupos ? `<tr><th rowspan="2">N.º</th><th rowspan="2">Aluno</th>${grupos.map((g) => `<th colspan="${g.n}" class="crit">${esc(g.nome || "")}</th>`).join("")}<th rowspan="2" class="num">Total</th><th rowspan="2" class="num">%</th></tr><tr>` : `<tr><th>N.º</th><th>Aluno</th>`}${itens.map((i) => `<th class="num th-q">${esc(i.nome)}<br><label class="cot-h">/ <input class="cot-h-in" data-cot="${i.id}" inputmode="decimal" value="${num(i.cotacao)}" aria-label="Cotação da questão ${esc(i.nome)}"></label><span class="pequeno cot-pct">${soma ? num((i.cotacao / soma) * 100) : "0"} % do teste</span></th>`).join("")}${temGrupos ? "" : `<th class="num">Total / ${num(a.maximo)}</th><th class="num">%</th>`}</tr></thead>
           <tbody>${d.alunos.map((al) => `<tr data-aluno="${al.id}"><td class="num">${al.numero ?? ""}</td><th scope="row">${esc(al.nome)}</th>${itens.map((i) => `<td><input class="nota g-nota" inputmode="decimal" data-item="${i.id}" data-aluno="${al.id}" value="${num(al.marcas[i.id])}" aria-label="${esc(al.nome)}, ${esc(i.nome)}"></td>`).join("")}<td class="num" data-t="total">${num(al.total)}</td><td class="num" data-t="pct">${al.total === null ? "" : num((al.total / a.maximo) * 100)}</td></tr>`).join("")}</tbody>
           <tfoot><tr><th></th><th>% de acerto por questão</th>${medias.map((m) => `<td class="num">${m === null ? "" : num(m)}</td>`).join("")}<td></td><td></td></tr></tfoot></table></div>
-          <p class="pequeno">Escreve a pontuação de cada aluno em cada questão (por exemplo «1,5» ou «3/4»). Os totais passam para a pauta automaticamente.</p>` : `<p class="pequeno">Define as questões do teste para poderes lançar a pontuação de cada aluno em cada uma.</p>`}`);
+          <p class="pequeno">Escreve a pontuação de cada aluno em cada questão (por exemplo «1,5» ou «3/4»). Os totais passam para a pauta automaticamente.</p>` : `<p class="pequeno g-vazio">Define as questões do teste no painel da esquerda para poderes lançar a pontuação de cada aluno em cada uma.</p>`}</div></div>`);
+      $("#g-bt-lado").onclick = () => { const f = !$("#g-lay").classList.contains("sem-lado"); localStorage.setItem("eink.gLado", f ? "0" : "1"); $("#g-lay").classList.toggle("sem-lado", f); $("#g-bt-lado").textContent = f ? "Mostrar o painel" : "Esconder o painel"; $("#g-bt-lado").setAttribute("aria-expanded", String(!f)); };
+      $("#g-cheio").onclick = () => { EINK.ecraInteiro($("#g-cheio")); medirTopo(); };
+      medirTopo();
 
       if ($("#f-rapido")) $("#f-rapido").onsubmit = async (ev) => {
         ev.preventDefault(); const n = Number(ev.target.n.value), tot = lerNum(ev.target.total.value);

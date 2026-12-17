@@ -69,6 +69,7 @@
     ],
     grelha: [
       { alvo: q("#g-rapido"), tit: "Começa por aqui", txt: "Diz quantas questões tem o teste e quanto vale no total. A grelha fica feita, com as questões numeradas e a mesma cotação em cada uma.", acao: "Escreve o número de questões e clica em «Criar a grelha»." },
+      { alvo: q("#g-cheio"), tit: "Mais espaço para a grelha", txt: "As definições do teste ficam no painel da esquerda e a tabela ao centro. Podes esconder o painel ou trabalhar em ecrã inteiro.", acao: "Clica em «Esconder o painel» ou em «Ecrã inteiro». A tecla Esc sai do ecrã inteiro." },
       { alvo: q(".ig-grelha"), tit: "Os três passos do teste", txt: "Mostra onde vais: as questões, a correção e a pauta. O que já está feito fica com um visto.", acao: "Segue os passos pela ordem." },
       { alvo: q("#g-questoes > summary"), tit: "Questões e cotações", txt: "Define as questões do teste e quanto vale cada uma. A soma deve dar 100.", acao: "Clica aqui para abrir e editar as questões." },
       { alvo: q("#cot-soma"), tit: "A soma das cotações", txt: "Mostra se as cotações somam 100. Se não somarem, a plataforma ajusta-as por ti e as pontuações já lançadas mudam na mesma proporção.", acao: "Clica em «Fazer somar 100» se for preciso." },
