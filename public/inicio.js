@@ -34,10 +34,10 @@
     const anos = g.anosTurmas.length ? g.anosTurmas : (g.esquemas.some((e) => e.ano) ? g.esquemas.filter((e) => e.ano).map((e) => e.ano) : [0]), usados = [];
     const igual = (a, b) => a === b || (a.casas === b.casas && JSON.stringify(a.criterios.map((k) => [k.nome, k.peso, k.tipo])) === JSON.stringify(b.criterios.map((k) => [k.nome, k.peso, k.tipo])));
     for (const a of anos) { const e = porAno(a); const u = e && usados.find((x) => igual(x.e, e)); if (u) u.anos.push(a); else if (e) usados.push({ e, anos: [a] }); }
-    return `<div class="painel cg"><div class="cg-topo"><div><p class="rotulo">Critérios de avaliação</p><h2 style="margin:0">${esc(g.nome)}</h2></div><div class="linha"><button type="button" class="sec" id="cg-ver">Ver na totalidade</button><button type="button" class="sec" id="cg-mudar">Mudar de disciplina</button>${admin ? '<a class="botao fantasma" href="#/criterios">Editar</a>' : ""}</div></div>
+    return `<div class="painel cg"><div class="cg-topo"><div><p class="rotulo">Critérios de avaliação</p><h2 style="margin:0">${esc(g.nome)}</h2></div><div class="linha"><button type="button" class="sec" id="cg-ver">Ver na totalidade</button><button type="button" class="sec" id="cg-mudar">As minhas disciplinas</button>${admin ? '<a class="botao fantasma" href="#/criterios">Editar</a>' : ""}</div></div>
       ${usados.map(({ e, anos: an }) => `<div class="cg-esq"><p class="pequeno"><strong>${anosCompactos(an)}</strong> · nota final com ${e.casas} casa${e.casas === 1 ? "" : "s"} decimal${e.casas === 1 ? "" : "is"}</p>${barraPesos(e.criterios)}</div>`).join("")}
       ${g.documentos && g.documentos.length ? `<div class="cg-docs"><p class="rotulo">Documentos</p>${g.documentos.map((d) => `<a class="cg-doc" href="/api/documentos/${d.id}/ficheiro" target="_blank" rel="noopener"><span class="cg-pdf" aria-hidden="true">PDF</span><span>${esc(d.titulo)} <small class="pequeno">${Math.max(1, Math.round(d.tamanho / 1024))} KB</small></span></a>`).join("")}</div>` : ""}
-      <p class="pequeno">Definidos pelo administrador para esta disciplina${g.ad ? ` (no Entra: ${esc(g.ad)})` : ""}.</p></div>`;
+      <p class="pequeno">Definidos pelo administrador para esta disciplina${g.ad ? ` (no Entra: ${esc(g.ad)})` : ""}. Para deixares de ver uma disciplina, clica em «As minhas disciplinas» e desmarca-a.</p></div>`;
   };
   const janelaCriterios = (g) => {
     const grupos = []; // anos com critérios iguais aparecem juntos
