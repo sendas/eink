@@ -169,6 +169,14 @@ table input, table select, .folha input, .folha select { min-height: 0; }
 .ln-dados h2 { flex: 1 1 260px; margin: 0; font-family: var(--letra-titulo); font-size: 26px; line-height: 34px; font-weight: 600; text-transform: none; letter-spacing: -0.01em; color: var(--azul-texto); }
 .ln-dados ul { flex: 999 1 480px; margin: 0; padding-left: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 32px; font-size: 15px; line-height: 24px; color: var(--texto); }
 .ln-dados a { color: var(--azul-texto); font-weight: 600; }
+/* Logótipo do agrupamento (ondas e nome), nos rodapés escuros */
+.agrup { display: inline-flex; align-items: center; gap: 12px; text-align: left; }
+.agrup img { display: block; width: 120px; height: auto; }
+.agrup-nome { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; border-left: 1.5px solid currentColor; line-height: 1.1; }
+.agrup-nome small { display: block; white-space: nowrap; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.agrup-nome strong { font-family: var(--letra); font-size: 17px; letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 760px) { .agrup img { width: 96px; } .agrup-nome small { font-size: 10px; letter-spacing: .05em; } .agrup-nome strong { font-size: 15px; } }
+.rodape .agrup { display: flex; width: fit-content; margin: 0 auto 1rem; }
 .ln-rodape { background: var(--profundo); color: var(--sobre-profundo); }
 .ln-rodape > div { max-width: 1200px; margin: 0 auto; padding: 40px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
 .ln-rodape a { color: var(--sobre-profundo); font-size: 15px; font-weight: 600; }
