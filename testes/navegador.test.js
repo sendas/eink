@@ -11,7 +11,7 @@ try { ({ chromium } = require("playwright")); } catch { /* sem Playwright */ }
 
 test("navegador: percurso do docente, do administrador e dos alunos", { skip: !chromium && "Playwright não está instalado", timeout: 120000 }, async (t) => {
   let browser;
-  try { browser = await chromium.launch(); } catch (e) { t.skip("Chromium indisponível: " + e.message.split("\n")[0]); return; }
+  try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); } catch (e) { t.skip("Chromium indisponível: " + e.message.split("\n")[0]); return; }
   const { servidor } = criarServidor({ DB_FILE: ":memory:", DATA_DIR: os.tmpdir() + "/eink-nav", SEGREDO: "teste", DEV_LOGIN: "1", ADMIN_USERS: "admin@escola.pt", BASE_URL: "http://localhost" });
   await new Promise((r) => servidor.listen(0, r));
   const base = "http://127.0.0.1:" + servidor.address().port;
@@ -34,25 +34,28 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   // Entrada e painel
   await p.goto(`${base}/auth/entrar?dev=admin@escola.pt`);
   await p.waitForSelector(".cartoes");
-  // Tutorial de boas-vindas: aparece no primeiro início de sessão, anda pelos passos e não volta depois de fechado
+  // A ajuda só aparece a pedido.
+  await p.waitForTimeout(1400);
+  assert.strictEqual(await p.locator("dialog.tut-dlg, .guia-pop").count(), 0);
+  await p.click("#nav-tutorial");
   await p.waitForSelector("dialog.tut-dlg[open]");
   assert.ok((await p.textContent(".tut-dlg h2")).includes("Bem-vindo"), "abre na capa");
-  await p.click("#tut-seg"); assert.match(await p.textContent(".tut-passo"), /Passo 1 de 8/);
-  await p.keyboard.press("ArrowRight"); assert.match(await p.textContent(".tut-passo"), /Passo 2 de 8/);
+  await p.click("#tut-seg"); assert.match(await p.textContent(".tut-passo"), /Passo 1 de 9/);
+  await p.keyboard.press("ArrowRight"); assert.match(await p.textContent(".tut-passo"), /Passo 2 de 9/);
   await p.waitForFunction(() => { const i = document.querySelector(".tut-fig img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 }); // a imagem do passo carrega
   await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog.tut-dlg"));
   await p.reload(); await p.waitForSelector(".cartoes"); await p.waitForTimeout(1200);
   assert.ok(!(await p.$("dialog.tut-dlg")), "depois de fechado, não volta a aparecer sozinho");
   await p.click("#nav-tutorial"); await p.waitForSelector("dialog.tut-dlg[open]"); await p.click(".tut-x"); await p.waitForFunction(() => !document.querySelector("dialog.tut-dlg"));
-  // Guia do ecrã: aparece sozinho depois do tutorial, aponta para um botão e não volta a aparecer depois de visto
+  await p.click("#nav-guia");
   await p.waitForSelector(".guia-pop", { timeout: 8000 });
   assert.match(await p.textContent(".guia-pop"), /Faz assim/, "diz o que fazer e onde clicar");
   assert.ok(await p.evaluate(() => { const a = document.querySelector(".guia-anel").getBoundingClientRect(); return a.width > 10 && a.height > 10; }), "o realce está sobre um elemento");
   await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector(".guia-pop"));
-  await p.click("#nav-guia"); await p.waitForSelector(".guia-pop"); await p.click(".guia-nunca"); await p.waitForFunction(() => !document.querySelector(".guia-pop"));
-  assert.deepStrictEqual(await p.evaluate(() => EINK.eu.guias), ["*"], "«Não mostrar mais guias» fica guardado");
+  await p.click("#nav-guia"); await p.waitForSelector(".guia-pop"); await p.click(".guia-ajuda"); await p.waitForSelector("#aj-q");
+  assert.equal(await p.locator(".guia-pop").count(), 0);
   // Ajuda «como se faz»: procura, passos e «Mostrar-me no ecrã», que abre o ecrã certo com o guia no passo pedido (mesmo com os guias desligados)
-  await p.click("#nav-ajuda"); await p.waitForSelector("#aj-q");
+  await p.waitForSelector("#aj-q");
   await p.fill("#aj-q", "temporizador"); assert.strictEqual(await p.locator(".aj-item:not([hidden])").count(), 1, "a procura deixa só a resposta certa");
   assert.ok(await p.locator(".aj-item:not([hidden])").evaluate((d) => d.open && d.querySelectorAll("ol li").length >= 2), "abre com os passos");
   await p.click(".aj-item:not([hidden]) .aj-mostrar"); await p.waitForSelector(".guia-pop", { timeout: 8000 });
@@ -144,13 +147,29 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   await p.click("#tu-sairam summary"); await p.click("[data-voltar]"); await p.waitForFunction(() => document.querySelectorAll(".tu-cartao").length === 3);
   assert.match(await p.textContent(".tu-cartao:has-text('Bruno Miguel Costa')"), /1 observação/);
   for (const sep of ["Intercalares", "Aula", "Definições", "Pauta"]) { await p.click(`.tu-sep a:has-text('${sep}')`); await p.waitForSelector(`.tu-sep a[aria-current]:has-text('${sep}')`); }
-  await p.click("a:has-text('Abrir pauta') >> nth=0"); await p.waitForSelector("#f-aval", { state: "attached" }); await p.click(".nova-aval summary");
+  await p.click("a:has-text('Abrir pauta') >> nth=0"); await p.waitForSelector("#f-aval", { state: "attached" }); await p.waitForSelector(".pq-simples"); await p.click("#pq-novo");
   await p.fill("#f-aval [name=titulo]", "Teste 1"); await p.fill("#f-aval [name=maximo]", "20"); await p.click("#f-aval button");
   await p.waitForSelector("input.nota"); await p.waitForTimeout(500); // a pauta ainda se redesenha depois do primeiro aparecimento
   for (let t = 0; t < 3; t++) { // a pauta pode redesenhar-se logo a seguir a abrir e perder o que se escreveu: repete
     await p.fill("input.nota >> nth=0", "15"); await p.press("input.nota >> nth=0", "Tab");
     try { await p.waitForFunction(() => document.querySelector('[data-c="final"]').textContent.startsWith("75"), null, { timeout: 4000 }); break; } catch (e) { if (t === 2) throw e; }
   }
+  await p.click('[data-c="final"] >> nth=0'); await p.waitForSelector(".pq-dlg");
+  assert.match(await p.textContent(".pq-dlg"), /75/); await p.click("[data-fechar]");
+  await p.click("#pq-falta");
+  assert.ok(await p.evaluate(() => document.activeElement.matches("input.nota") && !document.activeElement.value));
+  await p.click(".folha-letras button >> nth=0");
+  assert.ok(await p.locator(".fo-sel").count() > 1);
+  await p.click("input[data-aval] >> nth=0");
+  await p.evaluate(() => {
+    const dt = new DataTransfer(); dt.setData("text/plain", "14\n13");
+    document.activeElement.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await p.click("#pq-aplicar"); await p.waitForFunction(() => document.querySelector("input[data-aval]").value === "14");
+  await p.click("[data-undo]"); await p.waitForFunction(() => document.querySelector("input[data-aval]").value === "15");
+  await p.click("[data-redo]"); await p.waitForFunction(() => document.querySelector("input[data-aval]").value === "14");
+  await p.click("[data-undo]"); await p.waitForFunction(() => document.querySelector("input[data-aval]").value === "15");
+  await p.click("#pq-barra [data-modo]"); await p.waitForSelector(".pq:not(.pq-simples)");
   // Comportamento: lançar, recarregar a pauta (já com o valor guardado) e continuar a abrir
   await p.fill("input[data-nivel] >> nth=0", "4"); await p.press("input[data-nivel] >> nth=0", "Tab");
   await p.waitForFunction(() => document.querySelector('[data-c="nivel"]').textContent.trim() !== "");
@@ -169,7 +188,7 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   assert.strictEqual(await p.locator("th.th-q").count(), 5, "a grelha fica feita com as 5 questões");
   assert.match(await p.textContent(".ig-grelha .ig-passo.feito"), /5 questões, 50 pontos/);
   // Página «Testes»: o cartão diz o passo, e «+ Novo teste» cria um teste e abre logo a grelha
-  await p.click("#nav-testes"); await p.waitForSelector(".te-cartao");
+  await p.click(".pq-mais summary"); await p.click("#nav-testes"); await p.waitForSelector(".te-cartao");
   assert.match(await p.textContent(".te-cartao[data-teste] .te-estado"), /falta corrigir/);
   assert.match(await p.textContent(".te-cartao .te-abrir"), /Corrigir na grelha/);
   await p.click("#te-novo"); await p.waitForSelector("#f-teste");
@@ -184,7 +203,7 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   await p.fill(".pesos-in >> nth=0", "70"); assert.ok(await p.isDisabled("#pesos-ok"), "com 120 % não se guarda"); assert.match(await p.textContent("#pesos-total"), /Passa 20/);
   await p.fill(".pesos-in >> nth=1", "30"); assert.match(await p.textContent("#pesos-total"), /100 % ✓/);
   await p.click("#pesos-ok"); await p.waitForFunction(() => !document.querySelector(".pesos-dlg") && /vale 70 %/.test((document.querySelector("th.col-av .av-vale") || {}).textContent || ""));
-  await p.click("#nav-testes"); await p.waitForSelector(".te-cartao"); assert.match(await p.textContent(".te-cartao:has-text('Teste 1') .te-vale"), /Vale 70 %/);
+  await p.click(".pq-mais summary"); await p.click("#nav-testes"); await p.waitForSelector(".te-cartao"); assert.match(await p.textContent(".te-cartao:has-text('Teste 1') .te-vale"), /Vale 70 %/);
   await p.click(".te-cartao:has-text('Teste 1') .te-abrir"); await p.waitForSelector(".g-nota");
   await p.fill(".g-nota >> nth=0", "8"); await p.press(".g-nota >> nth=0", "Tab");
   await p.waitForFunction(() => document.querySelector('[data-t="total"]').textContent === "8");
@@ -298,4 +317,77 @@ test("navegador: percurso do docente, do administrador e dos alunos", { skip: !c
   await p.click("#c-fazer").catch(() => {});
 
   assert.deepStrictEqual(erros, [], "erros no navegador:\n" + erros.join("\n"));
+});
+
+test("navegador: livro com duas folhas, períodos, colunas e relatórios", { skip: !chromium }, async (t) => {
+  let browser;
+  try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); }
+  catch (e) { t.skip(e.message.split("\n")[0]); return; }
+  const { servidor } = criarServidor({ DB_FILE: ":memory:", DATA_DIR: os.tmpdir() + "/eink-excel", SEGREDO: "teste", DEV_LOGIN: "1", ADMIN_USERS: "admin@escola.pt", BASE_URL: "http://localhost" });
+  await new Promise((resolve) => servidor.listen(0, "127.0.0.1", resolve));
+  t.after(async () => { await browser.close(); servidor.close(); });
+  const p = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+  p.setDefaultTimeout(5000);
+  const erros = [];
+  p.on("pageerror", (e) => erros.push(e.message));
+  await p.goto("http://127.0.0.1:" + servidor.address().port + "/auth/entrar?dev=admin@escola.pt");
+  await p.waitForSelector(".cartoes");
+  await p.evaluate(async () => {
+    const { api } = EINK;
+    const t = await api("POST", "/api/turmas", { nome: "10.º A", ano_letivo: "2026/2027", ano: 10 });
+    const base = "/api/turmas/" + t.id;
+    await api("POST", base + "/alunos", { texto: "1 Ana Reis\n2 Bruno Costa\n3 Carla Santos\n4 Daniel Silva\n5 Eva Dias\n6 Filipe Martins\n7 Inês Lopes\n8 João Rocha" });
+    const { periodos, alunos } = await api("GET", base), per = periodos[0].id;
+    for (const titulo of ["Teste 1", "Ficha", "Teste 2"]) {
+      const { id } = await api("POST", "/api/periodos/" + per + "/avaliacoes", { titulo, maximo: 20 });
+      await api("PUT", "/api/avaliacoes/" + id + "/notas", { linhas: alunos.slice(0, 7).map((a, i) => ({ aluno: a.id, nota: 10 + (i + id) % 9 })) });
+    }
+    location.hash = "#/pauta/" + per;
+  });
+  await p.waitForSelector("#pq-periodos a");
+  await p.click("#pq-livro");
+  const buffer = require("../lib/xlsx").criarXlsx([
+    { nome: "Capa", linhas: [["Resumo"]] },
+    { nome: "Turma", linhas: [["Número", "Nome", "Teste 1", "Ficha", "Final"], [2, "Bruno Costa", 17, 0.75, 80], [1, "Ana Reis", 16, 0.75, 78], [3, "Carla", 11, 12, 72]] },
+  ]);
+  await p.setInputFiles("#liv-f", { name: "notas.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer });
+  await p.selectOption("#liv-s", { label: "Turma" });
+  await p.waitForSelector(".liv-col:visible");
+  await p.selectOption('.liv-col[data-i="3"] .liv-escala', "1");
+  await p.click("#liv-ver"); await p.waitForSelector("#liv-ok");
+  assert.match(await p.textContent("#liv-prev"), /2 alunos identificados/);
+  assert.match(await p.textContent("#liv-prev"), /Carla Santos \(sem linha\)/);
+  await p.click("#liv-ok");
+  await p.waitForFunction(() => document.querySelector("input[data-aval]")?.value === "16");
+  assert.equal(await p.inputValue("input[data-aval] >> nth=1"), "15");
+  await p.click("input[data-aval] >> nth=0", { button: "right" });
+  await p.click(".fo-menu button:has-text('Ocultar')");
+  assert.equal(await p.locator("tbody tr:first-child td[hidden]").count(), 1);
+  await p.click("[data-mostrar]");
+  await p.click("input[data-aval] >> nth=0");
+  p.once("dialog", (d) => d.accept());
+  const pega = await p.locator(".fo-puxador").boundingBox();
+  const destino = await p.locator("tbody tr:nth-child(3) input[data-aval]").first().boundingBox();
+  await p.mouse.move(pega.x + 3, pega.y + 3);
+  await p.mouse.down();
+  await p.mouse.move(destino.x + 10, destino.y + 5, { steps: 6 });
+  await p.mouse.up();
+  await p.waitForFunction(() => document.querySelector("tbody tr:nth-child(3) input[data-aval]").value === "16");
+  await p.keyboard.press("Control+z");
+  await p.waitForFunction(() => document.querySelector("tbody tr:nth-child(3) input[data-aval]").value === "13");
+  await p.click("[data-mais]");
+  await p.click("#pq-falta");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(150);
+  assert.ok(await p.evaluate(() => {
+    const cel = document.querySelector(".fo-ativa").getBoundingClientRect();
+    return cel.bottom < innerHeight - 55 && cel.right <= 390 && cel.left >= document.querySelector(".fo-eixo[scope=row]").getBoundingClientRect().right - 2;
+  }), "a nota ativa fica visível ao mudar de largura");
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), "largura no telemóvel");
+  await p.click("#pq-periodos a >> nth=1");
+  await p.waitForSelector("#pq-periodos a:nth-child(2)[aria-current]");
+  await p.click(".nav-baixo a[href='#/relatorios']");
+  await p.waitForSelector("#pq-rel tbody");
+  assert.equal(await p.locator("#pq-rel tbody tr").count(), 8);
+  assert.deepEqual(erros, []);
 });

@@ -6,6 +6,9 @@
 
   async function pautaVista(id) {
     const d = await api("GET", `/api/periodos/${id}/pauta`);
+    if (location.hash !== "#/pauta/" + id) return;
+    document.body.classList.add("larga");
+    const simples = EINK.eu.modo === "simples";
     const testes = d.criterios.filter((k) => k.tipo === "testes");
     const doCrit = (k) => d.avaliacoes.filter((a) => a.criterio_id === k.id);
     const casas = d.grupo.casas, fechado = !!d.periodo.fechado, dis = fechado ? "disabled" : "";
@@ -36,7 +39,7 @@
       return p !== undefined ? fp(p) + " %" : String(n ?? "");
     };
     const lerLS = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch { return def; } };
-    const fotosOn = lerLS("eink.fotos", "1") === "1", vistaCart = lerLS("eink.pautaVista", "tabela") === "cartoes";
+    const fotosOn = !simples && lerLS("eink.fotos", "1") === "1", vistaCart = lerLS("eink.pautaVista", "tabela") === "cartoes";
     const linhas = d.alunos.map((al) => `<tr data-aluno="${al.id}"><td class="num">${al.numero ?? ""}</td><th scope="row"><span class="aluno-nome">${esc(al.nome)}</span>${fotosOn ? `<div class="foto-linha">${EINK.fotoAluno(al)}</div>` : ""}</th>
       ${d.criterios.map((k, gi) => {
         if (k.tipo === "nivel") return `<td class="ini fim ${g(gi)}"><input class="nota${compTxt(al, k).endsWith("%") ? " comp-pct" : ""}" ${dis} data-nivel="${k.id}" data-aluno="${al.id}" inputmode="decimal" autocomplete="off" title="${dicaComp}" value="${esc(compTxt(al, k))}" aria-label="${esc(k.nome)} de ${esc(al.nome)}"></td>`;
@@ -46,7 +49,7 @@
       <td class="num res-ini" data-c="final"></td><td class="num" data-c="nivel"></td><td data-c="mencao"></td></tr>`).join("");
     const nCols = 2 + d.criterios.reduce((z, k) => z + (k.tipo === "nivel" ? 1 : doCrit(k).length + 1), 0) + 3;
 
-    mostrar(`<p class="linha"><a href="#/turma/${d.periodo.turma_id}">← Turma</a><span id="troca"></span></p><h1>${esc(d.periodo.turma_nome)} · ${esc(d.periodo.nome)} <small class="pequeno">${esc(d.grupo.nome)} · ${d.grupo.ano ? d.grupo.ano + ".º ano" : "todos os anos"}</small></h1>
+    mostrar(`<section class="pq${simples ? " pq-simples" : ""}"><div class="linha pq-topo"><p class="linha"><a href="#/turma/${d.periodo.turma_id}">← Turma</a><span id="troca"></span></p><nav id="pq-periodos" aria-label="Períodos"></nav></div><h1>${esc(d.periodo.turma_nome)} · ${esc(d.periodo.nome)} <small class="pequeno">${esc(d.grupo.nome)} · ${d.grupo.ano ? d.grupo.ano + ".º ano" : "todos os anos"}</small></h1>
       ${fechado ? `<p class="banner-fechado" role="status"><strong>Período fechado</strong> pelo administrador${d.periodo.fechado_em ? " em " + esc(d.periodo.fechado_em.slice(0, 10)) : ""}: as notas estão bloqueadas. Podes consultar, exportar e ver o histórico.</p>` : `<details class="painel nova-aval"><summary><strong>Adicionar avaliação com todas as opções</strong> <span class="pequeno">critério, peso e nota máxima</span></summary><form class="linha" id="f-aval">
         <label>Título<input name="titulo" required maxlength="80" placeholder="Teste 1"></label>
         <label>Critério<select name="criterio">${testes.map((k) => `<option value="${k.id}">${esc(k.nome)} (${k.peso} %)</option>`).join("")}</select></label>
@@ -65,11 +68,18 @@
       <div class="barra-pauta"><div class="troca-vista" role="group" aria-label="Vista da pauta"><button type="button" class="sec ${vistaCart ? "" : "ativo"}" data-vista="tabela">Tabela</button><button type="button" class="sec ${vistaCart ? "ativo" : ""}" data-vista="cartoes">Pauta final em cartões</button></div>
         <div class="troca-vista" role="group" aria-label="Escala do comportamento"><span class="pequeno" style="align-self:center;padding:0 .4rem">Comportamento</span><button type="button" class="sec ${modo === "nivel" ? "ativo" : ""}" data-escala="nivel">1 a 5</button><button type="button" class="sec ${pct ? "ativo" : ""}" data-escala="pct">0 a 100 %</button><button type="button" class="sec ${v20 ? "ativo" : ""}" data-escala="v20" title="Classificação de 0 a 20, como no ensino secundário">0 a 20</button><button type="button" class="sec ${modo === "auto" ? "ativo" : ""}" data-escala="auto" title="Um inteiro de 1 a 5 é nível; o resto é percentagem">Automático</button></div>
         <label class="linha"><input type="checkbox" id="ver-fotos" ${fotosOn ? "checked" : ""}> Mostrar fotografias</label></div>
+      <div id="pq-barra" class="linha">
+        ${fechado ? "" : `<button id="pq-livro">Importar Excel</button><button class="sec" id="pq-novo">+ Avaliação</button>`}
+        <button class="sec" data-modo></button><button class="sec" id="pq-ajuda">Atalhos</button>
+        <span id="pq-estado" role="status" class="pequeno"></span>
+        ${fechado ? "" : '<span id="pq-conta"></span><button class="sec" id="pq-falta"></button>'}
+      </div>
       <h2 id="te-tabela" class="te-tab-tit">Notas de todos os alunos</h2>
       <div class="tabela-rolagem"><table><thead><tr><th rowspan="2" class="num" scope="col">N.º</th><th rowspan="2" scope="col">Aluno</th>${l1}<th rowspan="2" class="num res-ini" scope="col">Final %</th><th rowspan="2" class="num" scope="col">${val ? "Classif.<br><small>0 a 20</small>" : "Nível"}</th><th rowspan="2" scope="col">Menção</th></tr><tr>${l2}</tr></thead>
       <tbody>${linhas || `<tr><td colspan="${nCols}">Adiciona alunos à turma.</td></tr>`}</tbody></table></div>
       <div id="cartoes-final" class="cartoes-final" ${vistaCart ? "" : "hidden"}></div>
-      <p class="linha"><a class="botao" href="#/intercalares/${id}">Avaliações intercalares</a><a class="botao sec" href="/api/periodos/${id}/pauta.xlsx">Descarregar Excel (.xlsx)</a><a class="botao sec" href="/api/periodos/${id}/pauta.csv">Descarregar CSV</a><button class="sec" id="hist-bot" type="button">Histórico de alterações</button></p><div id="hist"></div>`);
+      <p class="pequeno pq-legenda">* Resultado provisório · Clica na média para ver o cálculo.${fechado ? "" : " Enter ↓ · Tab → · Ctrl+V para colar · Ctrl+Z para desfazer"}</p>
+      <p class="linha"><a class="botao" href="#/intercalares/${id}">Avaliações intercalares</a><a class="botao sec" href="/api/periodos/${id}/pauta.xlsx">Descarregar Excel (.xlsx)</a><a class="botao sec" href="/api/periodos/${id}/pauta.csv">Descarregar CSV</a><button class="sec" id="hist-bot" type="button">Histórico de alterações</button></p><div id="hist"></div></section>`);
     EINK.lembrarPauta(id, `${d.periodo.turma_nome || ""} ${d.periodo.nome}`.trim()); if ($("#troca")) EINK.trocaPauta($("#troca"), id);
     if ($("#te-novo-pauta")) $("#te-novo-pauta").onclick = async () => EINK.testes.novo((await api("GET", "/api/testes")).turmas, { turma: d.periodo.turma_id, periodo: id });
     $$('#te-faixa a[href="#te-tabela"]').forEach((l) => { l.onclick = (ev) => { ev.preventDefault(); $("#te-tabela").scrollIntoView({ block: "start" }); }; });
@@ -84,7 +94,7 @@
       const tr = $(`tr[data-aluno="${al.id}"]`); if (!tr) return;
       for (const a of dd.avaliacoes) { const inp = $(`input[data-aval="${a.id}"][data-aluno="${al.id}"]`, tr); if (inp) marcarQual(inp.closest("td"), al.pcts[a.id], dd.limites); }
       for (const k of testes) { const c = $(`[data-c="crit-${k.id}"]`, tr); c.textContent = num(al.criterios[k.id], casas); marcarQual(c, al.criterios[k.id], dd.limites); }
-      $('[data-c="final"]', tr).innerHTML = al.final === null ? "" : `<span class="fin-n">${num(al.final, casas)}${al.parcial ? "*" : ""}</span>${EINK.escala(al.final, dd.limites)}`;
+      $('[data-c="final"]', tr).innerHTML = al.final === null ? "" : `<span class="fin-n">${num(al.final, casas)}${al.parcial || al.em_falta ? "*" : ""}</span>${EINK.escala(al.final, dd.limites)}`;
       $('[data-c="nivel"]', tr).textContent = (val ? al.valores : al.nivel) ?? ""; $('[data-c="mencao"]', tr).textContent = al.mencao;
       tr.className = al.nivel ? "n" + al.nivel : "";
     });
@@ -95,7 +105,7 @@
         <p class="aluno-mencao">${al.nivel ? `<span class="lv lv${al.nivel}"></span> ${val ? al.valores + " valores" : "Nível " + al.nivel} · ${esc(al.mencao || "")}` : "Sem nota final"}</p></article>`).join("") || '<p class="pequeno">Adiciona alunos à turma.</p>';
       ligarFotos(); };
     const aplicarVista = (v) => { try { localStorage.setItem("eink.pautaVista", v); } catch { /* sem armazenamento */ }
-      $(".tabela-rolagem").hidden = v === "cartoes"; $("#cartoes-final").hidden = v !== "cartoes"; $$("[data-vista]").forEach((b) => b.classList.toggle("ativo", b.dataset.vista === v)); };
+      $(".pq > .tabela-rolagem").hidden = v === "cartoes"; if ($(".folha-barra")) $(".folha-barra").hidden = v === "cartoes"; $("#cartoes-final").hidden = v !== "cartoes"; $$("[data-vista]").forEach((b) => b.classList.toggle("ativo", b.dataset.vista === v)); };
     $$("[data-vista]").forEach((b) => { b.onclick = () => aplicarVista(b.dataset.vista); });
     $$("[data-escala]").forEach((b) => { b.onclick = async () => { if (b.dataset.escala === modo) return; await api("PUT", "/api/eu/comportamento", { escala: b.dataset.escala }); EINK.eu.comp_escala = b.dataset.escala; pautaVista(id); }; });
     $("#ver-fotos").onchange = (e) => { try { localStorage.setItem("eink.fotos", e.target.checked ? "1" : "0"); } catch { /* sem armazenamento */ } pautaVista(id); };
@@ -108,8 +118,9 @@
         <div><span class="rotulo">${val ? "Alunos por classificação (0 a 20)" : "Alunos por nível"}</span>${niv.some((x) => x) ? `<div class="niveis">${niv.map((x, i) => (x ? `<span class="lv lv${i + 1}" style="flex:${x}" title="${val ? fx[i] + " valores" : "Nível " + (i + 1)}: ${x}">${x}</span>` : "")).join("")}</div><div class="niveis-leg${val ? " leg-val" : ""}">${[1, 2, 3, 4, 5].map((i) => `<span title="${val ? fx[i - 1] + " valores" : "Nível " + i}: ${EINK.nivelCel.NOMES[i - 1]}"><i class="lv lv${i}">${val ? fx[i - 1] : i}</i>${["Muito insuf.", "Insuf.", "Suficiente", "Bom", "Muito bom"][i - 1]}</span>`).join("")}</div>` : '<span class="pequeno">Sem níveis ainda.</span>'}</div>
         <div><span class="rotulo">Notas lançadas</span><strong class="grande-n">${pc}<small> %</small></strong><div class="progresso"><div style="width:${pc}%"></div></div><span class="pequeno">${lanc} de ${esp}${ac ? ` · ${ac} aluno${ac === 1 ? "" : "s"} a acompanhar` : ""}</span></div>`;
     };
-    pintar(d); resumo(d); cartoesFinal(d); ligarFotos(); aplicarVista(vistaCart ? "cartoes" : "tabela");
-    const recalcular = async () => { const dd = await api("GET", `/api/periodos/${id}/pauta`); pintar(dd); resumo(dd); cartoesFinal(dd); };
+    pintar(d); resumo(d); cartoesFinal(d); ligarFotos();
+    if (!simples) aplicarVista(vistaCart ? "cartoes" : "tabela");
+
 
     // «+ Adicionar avaliação» no cabeçalho do critério: abre o formulário com esse critério escolhido e põe o cursor no título.
     $$("[data-add-aval]").forEach((b) => { b.onclick = () => { const det = $(".nova-aval"); if (!det) return; det.open = true; const sel = $("#f-aval [name=criterio]"); if (sel) sel.value = b.dataset.addAval; det.scrollIntoView({ block: "center", behavior: "smooth" }); $("#f-aval [name=titulo]").focus({ preventScroll: true }); }; });
@@ -117,11 +128,6 @@
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
       await api("POST", `/api/periodos/${id}/avaliacoes`, { ...f, criterio: Number(f.criterio), maximo: Number(f.maximo) }); pautaVista(id);
     };
-    $$("input.nota").forEach((i) => { i.onchange = async () => {
-      try { await api("PUT", `/api/avaliacoes/${i.dataset.aval}/notas`, { linhas: [{ aluno: Number(i.dataset.aluno), nota: i.value }] }); await recalcular(); }
-      catch { i.focus(); }
-    }; });
-    $$("[data-nivel]").forEach((s) => { s.dataset.ant = s.value; s.onchange = async () => { try { await api("PUT", `/api/periodos/${id}/niveis`, { criterio: Number(s.dataset.nivel), aluno: Number(s.dataset.aluno), valor: s.value }); } catch { s.value = s.dataset.ant; return; } s.value = s.value.trim() ? normComp(s.value) : ""; marcarComp(s); s.dataset.ant = s.value; await recalcular(); }; });
     // Menus «⋯» dos cabeçalhos: abrem por cima da tabela (posição fixa), um de cada vez, e fecham ao clicar fora.
     $$("details.menu-col").forEach((m) => { m.addEventListener("toggle", () => {
       if (!m.open) return;
@@ -129,21 +135,14 @@
       const r = $("summary", m).getBoundingClientRect(), l = $(".menu-col-lista", m);
       l.style.top = r.bottom + 4 + "px"; l.style.left = Math.max(8, Math.min(r.left, innerWidth - 190)) + "px";
     }); });
-    document.addEventListener("click", (e) => { if (!e.target.closest("details.menu-col")) $$("details.menu-col[open]").forEach((m) => { m.open = false; }); });
-    const tabelaP = $(".tabela-rolagem table");
-    if (tabelaP && !fechado) EINK.folha(tabelaP, { aplicar: async (lista) => {
-      const por = new Map();
-      for (const x of lista) {
-        const el = x.el, antes = el.value; el.value = x.valor;
-        if (el.dataset.nivel) { try { await api("PUT", `/api/periodos/${id}/niveis`, { criterio: Number(el.dataset.nivel), aluno: Number(el.dataset.aluno), valor: x.valor }); el.value = x.valor.trim() ? normComp(x.valor) : ""; marcarComp(el); el.dataset.ant = el.value; } catch { el.value = antes; } }
-        else { if (!por.has(el.dataset.aval)) por.set(el.dataset.aval, []); por.get(el.dataset.aval).push({ el, antes, aluno: Number(el.dataset.aluno), nota: x.valor }); }
-      }
-      for (const [aval, l] of por) {
-        try { for (let i = 0; i < l.length; i += 150) await api("PUT", `/api/avaliacoes/${aval}/notas`, { linhas: l.slice(i, i + 150).map((y) => ({ aluno: y.aluno, nota: y.nota })) }); }
-        catch { l.forEach((y) => { y.el.value = y.antes; }); }
-      }
-      await recalcular();
-    } });
+    $(".pq").addEventListener("click", (e) => { if (!e.target.closest("details.menu-col")) $$("details.menu-col[open]").forEach((m) => { m.open = false; }); });
+    EINK.rapida(d, () => pautaVista(id), (dd) => {
+      pintar(dd); resumo(dd); cartoesFinal(dd);
+    }, (el, v) => {
+      if (el.dataset.nivel && v.trim()) v = normComp(v);
+      el.value = v;
+      if (el.dataset.nivel) marcarComp(el);
+    });
     $$("[data-imp]").forEach((b) => { b.onclick = () => importarNotas(Number(b.dataset.imp), d.avaliacoes.find((x) => x.id === Number(b.dataset.imp)), () => pautaVista(id)); });
     $$("[data-del]").forEach((b) => { b.onclick = async () => { if (confirm("Apagar esta avaliação e as notas?")) { await api("DELETE", "/api/avaliacoes/" + b.dataset.del); pautaVista(id); } }; });
     $$("[data-pesos]").forEach((b) => { b.onclick = () => janelaPesos(d.criterios.find((k) => k.id === Number(b.dataset.pesos))); });

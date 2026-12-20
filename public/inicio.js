@@ -62,7 +62,7 @@
       <h2>Ferramentas de sala</h2><div class="cartoes ferramentas"><a class="cartao cartao-aula" href="#/aula"><span class="icone" aria-hidden="true">▶️</span><span>Começar a aula<small>Chamada, plano e lembretes</small></span></a>${EINK.favoritas().filter((f) => f[3] !== "#/aula").map((f) => EINK.cartaoFerramenta(f)).join("")}<a class="cartao sec" href="#/sala"><span class="icone" aria-hidden="true">🧰</span><span>Todas as ferramentas<small>Sala de aula: ${EINK.FERRAMENTAS.length} atividades</small></span></a></div>`);
     try {
       const r = await api("GET", "/api/inicio"), T = r.totais;
-      let ultima = null; try { ultima = JSON.parse(localStorage.getItem("eink.ultimaPauta") || "null"); } catch { /* sem armazenamento */ }
+      let ultima = null; try { ultima = JSON.parse(localStorage.getItem("eink.ultimaPauta." + EINK.eu.upn) || "null"); } catch { /* sem armazenamento */ }
       const chips = (r.grupos || []).map((g) => `<span class="chip-grupo suave">${esc(g.nome)}</span>`).join(" ");
       $("#heroi-grupo").innerHTML = (EINK.eu.grupo_ad ? `<span class="chip-grupo">Grupo ${esc(EINK.eu.grupo_ad)}</span> ` : "") + chips;
       const depoisDeEscolher = () => EINK.inicio();
@@ -80,7 +80,7 @@
         $("#cg-escolher").onclick = () => EINK.escolherDisciplinas(depoisDeEscolher);
       }
       $("#heroi-sub").textContent = T.turmas ? `${T.turmas} turma${T.turmas === 1 ? "" : "s"} e ${T.alunos} aluno${T.alunos === 1 ? "" : "s"}${T.acompanhar ? `. ${T.acompanhar} a precisar de atenção.` : "."}` : "Começa por criar a tua primeira turma.";
-      $("#heroi-acoes").innerHTML = (ultima ? `<a class="botao grande" href="#/pauta/${ultima.id}">Continuar: ${esc(ultima.nome)}</a>` : r.turmas.length && r.turmas[0].foco ? `<a class="botao grande" href="#/pauta/${r.turmas[0].foco.id}">Abrir a pauta de ${esc(r.turmas[0].nome)}</a>` : "") + (T.turmas ? `<a class="botao sec grande" href="#/testes">Corrigir um teste</a><a class="botao sec grande" href="#/notas">Todas as notas</a>` : `<a class="botao grande" href="#/turmas">Criar turma</a>`);
+      $("#heroi-acoes").innerHTML = (ultima ? `<a class="botao grande" href="#/pauta/${ultima.id}">Lançar notas · ${esc(ultima.nome)}</a>` : r.turmas.length && r.turmas[0].foco ? `<a class="botao grande" href="#/pauta/${r.turmas[0].foco.id}">Lançar notas · ${esc(r.turmas[0].nome)}</a>` : "") + (T.turmas ? `<a class="botao sec grande" href="#/testes">Corrigir um teste</a><a class="botao sec grande" href="#/notas">Todas as notas</a>` : `<a class="botao grande" href="#/turmas">Criar turma</a>`);
       $("#kpis").innerHTML = [[T.turmas, T.turmas === 1 ? "turma" : "turmas"], [T.alunos, T.alunos === 1 ? "aluno" : "alunos"], [T.media === null ? "–" : n1(T.media), "média geral (%)"], [T.acompanhar, "a acompanhar"]].map(([v, l], i) => `<div class="kpi k${i}"><strong>${v}</strong><span>${l}</span></div>`).join("");
       // O que falta fazer: o passo seguinte em cada turma, para ninguém ficar sem saber por onde continuar.
       const falta = [];

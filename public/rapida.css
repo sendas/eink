@@ -1,0 +1,87 @@
+/* Utiliza as variáveis das duas paletas da escola. */
+.pq-mais summary { cursor:pointer; padding:.45rem; white-space:nowrap; color:var(--marca); font-weight:600 }
+.pq-mais > div, .fo-menu { position:fixed; z-index:90; padding:.55rem; background:var(--cartao); border:1px solid var(--linha); border-radius:12px; box-shadow:0 6px 24px #102f2226; max-height:72vh; overflow:auto }
+.pq-mais > div { right:5vw }
+.pq-mais a:not([hidden]), .fo-menu button { display:block; text-align:left; width:100%; box-sizing:border-box }
+.pq-mais button { margin-top:.5rem }
+.pq-topo { justify-content:space-between }
+.pq-topo p { margin:0 }
+.pq h1 { margin:.6rem 0 1rem; font-size:clamp(1.3rem,2.4vw,2rem) }
+#pq-periodos { display:flex; flex-wrap:wrap; gap:.3rem; padding:.25rem; background:var(--afundado); border-radius:10px }
+#pq-periodos a { color:var(--suave); padding:.45rem .7rem; border-radius:8px; text-decoration:none; font-size:.9rem }
+#pq-periodos a[aria-current] { background:var(--cartao); color:var(--marca); font-weight:600; box-shadow:0 1px 3px #0001 }
+#pq-barra, .pq .folha-barra { background:var(--cartao); border:1px solid var(--linha); margin:0; padding:.65rem .85rem; gap:.55rem }
+#pq-barra { border-radius:12px 12px 0 0 }
+#pq-barra button { padding:.55rem .85rem; font-size:.92rem }
+#pq-estado { color:var(--marca) }
+#pq-conta { margin-left:auto; font-size:.86rem }
+#pq-falta:not(:disabled) { background:var(--sinal-fundo); color:var(--sinal-texto) }
+.pq .folha-barra { border-block:0; background:var(--fundo) }
+.pq .folha-caixa { border-radius:0 0 12px 12px; background:var(--cartao); max-height:max(42vh,calc(100dvh - 24rem)) }
+.pq :is([hidden], .folha-barra[hidden]), .pq-dlg [hidden], .fo-menu[hidden], .fo-acoes [hidden], .folha [hidden] { display:none !important }
+.pq-simples :is(.nova-aval:not([open]),.como-funciona,#pauta-registos,#te-faixa,.descritores,#resumo-pauta,.barra-pauta,#te-tabela,.foto-linha,.av-grelha,.menu-col,.add-aval,.pesos-bt,.av-qual,.escala) { display:none !important }
+.pq-simples table.folha tbody td:not(.fo-sel) { background:var(--cartao); color:var(--texto) }
+.pq-simples table.folha tbody td[data-c], .pq-simples td:has(input:disabled) { background:var(--marca-fundo) !important; color:var(--marca); font-weight:600 }
+.pq-simples table.folha tbody input.nota { color:var(--texto); font-size:1rem; padding:.6rem .3rem; font-weight:400 }
+.pq-simples table.folha tbody th { font-size:1rem; padding:.45rem; font-weight:500 }
+.pq-simples table.folha thead th { padding:.35rem; background:var(--afundado); color:var(--texto) }
+.pq-simples table.folha thead th.crit { background:var(--marca-fundo); color:var(--marca) }
+.pq-simples .av-tit a { color:var(--texto); text-decoration:none }
+.pq td[role=button] { cursor:pointer }
+.pq td[role=button]:hover { text-decoration:underline }
+.pq table.folha td.pq-vazio:not(.fo-sel) { background:color-mix(in srgb,#ffcb4e 20%,var(--cartao)) !important }
+.pq-vazio input::placeholder { color:var(--aviso); font-size:.8rem; opacity:1 }
+.folha-barra, .fo-acoes { flex-wrap:wrap }
+.fo-acoes { display:flex; align-items:center; gap:.3rem; margin-left:auto; font-size:.85rem }
+.fo-acoes button { padding:.3rem .55rem; font-size:.85rem }
+table.folha td.fo-ativa { position:relative }
+.fo-puxador { position:absolute; width:10px; height:10px; background:var(--marca); bottom:0; right:0; cursor:crosshair }
+.folha-letras button { width:100%; border:0; color:inherit; font:inherit; background:none; padding:0; border-radius:0; cursor:s-resize }
+.fo-largura { position:absolute; top:0; right:0; bottom:0; width:9px; touch-action:none; cursor:col-resize }
+.fo-largura:hover { background:var(--marca) }
+table.folha tr .fo-eixo { background:var(--marca-fundo) !important; color:var(--marca) !important; font-weight:600 }
+.pq-dlg { width:min(92vw,56rem); max-height:85dvh; padding:1.4rem; border:1px solid var(--linha); border-radius:14px; color:var(--texto); background:var(--cartao); overflow:auto; box-sizing:border-box }
+.pq-dlg::backdrop { background:#0d281fb0 }
+.pq-dlg h2 { margin-top:0 }
+.pq-dlg :is(input,select) { max-width:100%; box-sizing:border-box }
+.pq-dlg label { max-width:100% }
+.pq-dlg input[type=number] { width:6rem }
+.pq-revisao { max-height:44vh; overflow:auto; margin:1rem 0 }
+.pq-revisao td { white-space:nowrap }
+.liv-col { border-top:1px solid var(--linha); padding:.6rem 0 }
+.liv-col strong { min-width:8rem; overflow-wrap:anywhere }
+#liv-erro { color:var(--erro); font-weight:600 }
+#pq-rel meter { width:min(16rem,55vw); height:1.25rem }
+@media(max-width:760px) {
+  .pq-topo select { max-width:48vw }
+  #pq-periodos a { font-size:.78rem; padding:.35rem }
+  .pq .folha-barra .folha-rotulo { display:block; flex:1 }
+  .pq table.folha .folha-letras { display:table-row }
+  #pq-barra button, .fo-acoes button { padding:.4rem; font-size:.8rem }
+  #pq-conta { margin:0 }
+  .fo-acoes { margin:0 }
+  .pq .folha-caixa { max-height:55dvh }
+  .nav-baixo { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  .nav-baixo > a, .nb-mais summary { font-size:clamp(.55rem,2.6vw,.7rem) }
+}
+@media(min-width:1200px) {
+  .topo nav { gap:.15rem; align-items:center }
+  .topo nav a, .pq-mais summary { padding:.35rem .45rem; font-size:.91rem }
+  .topo { gap:.5rem }
+}
+@media(max-width:760px) {
+  .pq button { min-height:36px }
+  .pq .folha-letras button { min-height:22px }
+  .pq .folha-caixa { scroll-margin-bottom:5rem }
+}
+body:has(.pq) .sug-botao { display:none }
+#aviso { z-index:45 }
+@media(max-width:760px) {
+  #aviso { bottom:auto; top:5rem; min-width:65vw }
+  .pq-simples .pq-topo p { font-size:.8rem }
+  .pq-simples .pq-topo select { font-size:.8rem; padding:.3rem }
+  .pq-simples .pq-topo { justify-content:center }
+  .pq-simples #pq-estado { font-size:.72rem }
+  .pq-simples .folha-barra, .pq-simples #pq-barra { padding:.35rem; gap:.3rem }
+  .pq-simples #pq-barra button { padding:.35rem .45rem; min-height:32px; font-size:.76rem }
+}

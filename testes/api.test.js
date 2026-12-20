@@ -1658,3 +1658,42 @@ test("Ponderação dos testes em percentagem dentro do critério", async (t) => 
   await adm.chamar("POST", "/api/admin/periodos/fechar", { ids: [per], fechado: true });
   assert.strictEqual((await por({ [a]: 50, [b]: 50 })).estado, 400, "falta o terceiro teste");
 });
+
+test("Pauta rápida: preferências, simulação, conflitos, atomicidade e fecho", async (t) => {
+  const { servidor, db, entrar } = await arrancar();
+  t.after(() => servidor.close());
+  const { chamar } = await entrar("admin@escola.pt");
+  await chamar("POST", "/api/admin/professores", { upn: "outra@escola.pt", nome: "Outra" });
+  const outra = await entrar("outra@escola.pt");
+  await chamar("PUT", "/api/eu/modo", { modo: "completo" });
+  assert.equal((await chamar("GET", "/api/eu")).d.modo, "completo");
+  assert.equal((await outra.chamar("GET", "/api/eu")).d.modo, "simples");
+  const turma = "/api/turmas/" + (await chamar("POST", "/api/turmas", { nome: "7.º A", ano_letivo: "2026/2027" })).d.id;
+  await chamar("POST", turma + "/alunos", { texto: "1 Ana Silva\n2 Bruno Costa" });
+  const { alunos, periodos } = (await chamar("GET", turma)).d;
+  const per = "/api/periodos/" + periodos[0].id;
+  const folha = (b) => chamar("POST", per + "/folha", b);
+  const pauta = async () => (await chamar("GET", per + "/pauta")).d;
+  const id = (await chamar("POST", per + "/avaliacoes", { titulo: "Teste", maximo: 20 })).d.id;
+  const criterio = (await pauta()).avaliacoes[0].criterio_id, aluno = alunos[0].id;
+  const colunas = [{ id, linhas: [{ aluno, nota: "14" }] },
+    { nova: { criterio, titulo: "Projeto", maximo: 20, percentagem: 40 }, linhas: [{ aluno, nota: "19" }] }];
+  const contar = () => db.prepare("SELECT COUNT(*) AS n FROM auditoria").get().n;
+  const n = contar();
+  assert.equal((await outra.chamar("POST", per + "/folha", { colunas, simular: true })).estado, 404);
+  const r = await folha({ colunas, simular: true });
+  assert.equal(r.estado, 200);
+  assert.equal(r.d.pauta.alunos[0].final, 80);
+  assert.equal((await pauta()).avaliacoes.length, 1);
+  assert.equal(contar(), n);
+  assert.equal((await folha({ colunas: [colunas[0], { ...colunas[1], linhas: [{ aluno, nota: "21" }] }], simular: true })).estado, 400);
+  assert.deepEqual((await pauta()).notas, {});
+  await folha({ colunas: [colunas[0]] });
+  assert.equal((await folha({ colunas, confirmar: r.d.revisao })).estado, 409);
+  const { d } = await folha({ colunas, simular: true });
+  assert.equal((await folha({ colunas, confirmar: d.revisao })).estado, 200);
+  assert.equal((await pauta()).alunos[0].final, 80);
+  assert.ok(contar() > n);
+  db.prepare("UPDATE periodos SET fechado=1 WHERE id=?").run(periodos[0].id);
+  assert.equal((await folha({ colunas: [colunas[0]] })).estado, 423);
+});
