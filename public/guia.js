@@ -1,6 +1,5 @@
 "use strict";
-// Guia de cada ecrã: pequenos avisos que apontam para o sítio certo, dizem o que fazer e onde clicar. Aparecem sozinhos na primeira vez que o docente
-// abre cada ecrã (depois do tutorial de boas-vindas) e podem ser vistos outra vez no botão «Guia do ecrã» do cabeçalho.
+// Guias a pedido no cabeçalho e em Ajuda.
 (() => {
   const { esc } = EINK;
   // Procura um elemento da vista pelo seletor e, se quiseres, pelo texto.
@@ -54,7 +53,11 @@
       { alvo: q("#fi-imprimir"), tit: "Imprimir a ficha", txt: "Imprime as notas, a assiduidade e as observações do aluno, por exemplo para uma reunião com o encarregado de educação.", acao: "Clica em «Imprimir a ficha»." },
       { alvo: q("#f-obs"), tit: "Observações privadas", txt: "Notas tuas sobre o aluno, com data. Só tu as vês: não aparecem no projetor, nas exportações nem a colegas.", acao: "Escreve a observação e clica em «Guardar observação»." },
     ],
+    relatorios: [
+      { alvo: q("#rel-turma"), tit: "Consultar resultados", txt: "Consulta a evolução das médias e exporta a pauta.", acao: "Escolhe a turma." },
+    ],
     pauta: [
+      { alvo: q("#pq-barra"), tit: "Trabalhar com o Excel", txt: "Para notas na ordem da turma usa Ctrl+V. Para associar nomes e avaliações, importa o livro.", acao: "Escolhe «Importar Excel» ou arrasta o ficheiro para a pauta." },
       { alvo: q("#troca"), tit: "Muda de turma sem sair daqui", txt: "Em vez de voltares atrás, escolhe outra turma ou outro período.", acao: "Clica na lista e escolhe." },
       { alvo: vis("#te-novo-pauta", "button.add-aval"), tit: "Cria um teste, ficha ou trabalho", txt: "Cada teste fica com um cartão aqui em cima e uma coluna na tabela das notas.", acao: "Clica em «+ Novo teste»." },
       { alvo: q("#te-faixa .te-abrir"), tit: "Corrige o teste na grelha", txt: "Cada cartão diz em que passo vai o teste. O botão verde abre a grelha de correção, questão a questão.", acao: "Clica em «Corrigir na grelha» ou «Criar a grelha de correção»." },
@@ -152,7 +155,7 @@
   const chaveDe = (hash) => { const k = (hash || location.hash).replace(/^#\/?/, "").split("/")[0]; return NOMES[k] || k || "inicio"; };
 
   let ativo = null; // { chave, passos, i, pop, anel, parar }
-  const vistos = () => new Set((EINK.eu && EINK.eu.guias) || []);
+
   const encontrar = (chave) => (GUIAS[chave] || []).map((p) => ({ ...p, el: p.alvo() })).filter((p) => p.el && p.el.isConnected && p.el.getClientRects().length);
 
   function fechar(marcar = true) {
@@ -195,9 +198,9 @@
       p.el.scrollIntoView({ block: "center", inline: "nearest" });
       pop.innerHTML = `<div class="guia-cab"><span>Guia do ecrã · ${a.i + 1} de ${a.passos.length}</span><button type="button" class="guia-x" aria-label="Fechar o guia">×</button></div>
         <h3>${esc(p.tit)}</h3><p>${esc(p.txt)}</p><p class="guia-acao"><strong>Faz assim:</strong> ${esc(p.acao)}</p>
-        <div class="guia-pe"><button type="button" class="ligacao guia-nunca">Não mostrar mais guias</button><span class="guia-bot">${a.i ? '<button type="button" class="sec" id="guia-ant">Anterior</button>' : ""}<button type="button" id="guia-seg">${ultimo ? "Entendi" : "Seguinte"}</button></span></div>`;
+        <div class="guia-pe"><button type="button" class="ligacao guia-ajuda">Abrir ajuda</button><span class="guia-bot">${a.i ? '<button type="button" class="sec" id="guia-ant">Anterior</button>' : ""}<button type="button" id="guia-seg">${ultimo ? "Entendi" : "Seguinte"}</button></span></div>`;
       pop.querySelector(".guia-x").onclick = () => fechar();
-      pop.querySelector(".guia-nunca").onclick = () => { fechar(false); if (EINK.eu) EINK.eu.guias = ["*"]; EINK.api("POST", "/api/eu/guia", { chave: "*" }).catch(() => {}); EINK.aviso("Pronto. Os guias não voltam a aparecer sozinhos. Podes vê-los no botão «Guia do ecrã» e em «Ajuda»."); };
+      pop.querySelector(".guia-ajuda").onclick = () => { fechar(); location.hash = "#/ajuda"; };
       const ant = pop.querySelector("#guia-ant"); if (ant) ant.onclick = () => { a.i--; mostrar(); };
       pop.querySelector("#guia-seg").onclick = () => { if (ultimo) fechar(); else { a.i++; mostrar(); } };
       pop.querySelector("#guia-seg").focus({ preventScroll: true });
@@ -212,7 +215,7 @@
     mostrar(); return true;
   }
 
-  // Chamado depois de cada ecrã abrir: mostra o guia se ainda não foi visto (espera um pouco, porque os ecrãs carregam dados).
+  // Chamado depois de cada ecrã abrir: atualiza o botão e atende os pedidos da Ajuda.
   let temporizador = 0, pedido = null, aEspera = false, ultimoHash = null;
   const daqui = (fn, ms) => { aEspera = true; temporizador = setTimeout(() => { aEspera = false; fn(); }, ms); };
   const pedir = (chave, passo) => { pedido = { chave, passo, ate: Date.now() + 15000 }; };
@@ -237,15 +240,6 @@
       daqui(espera, 500); return;
     }
     pedido = null;
-    if (!GUIAS[chave] || !EINK.eu || EINK.eu.trocar || EINK.eu.tutorial || vistos().has("*") || vistos().has(chave)) return;
-    let tentativas = 0;
-    const tenta = () => {
-      if (document.querySelector("dialog[open]") || ativo) return;
-      if (chaveDe() !== chave) return;
-      if (encontrar(chave).length) { abrir(chave); return; }
-      if (++tentativas < 8) daqui(tenta, 400);
-    };
-    daqui(tenta, 700);
   }
   const ligar = () => document.querySelectorAll("[data-abrir-guia]").forEach((bt) => { bt.onclick = () => abrir(chaveDe(), { manual: true }); });
 

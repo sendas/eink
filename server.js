@@ -228,7 +228,12 @@ function criarServidor(env = process.env) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
     return { expira: d, dias: Math.ceil((Date.parse(d + "T23:59:59Z") - Date.now()) / 86400000) };
   };
-  rota("GET", "/api/eu", (c) => ({ upn: c.p.upn, nome: c.p.nome, admin: !!c.p.admin, grupo_id: c.p.grupo_id, grupoDocentes: !!GRUPO_DOCENTES, grupo_ad: c.p.grupo_ad || null, versao: VERSAO, local: !!c.p.local, trocar: !!c.p.trocar, dev: DEV, segredo: c.p.admin ? segredoExpira() : null, sugestoes_novas: c.p.admin ? SUG.novas() : 0, grelhas_novas: MODELOS.novas(c.p.id), comp_escala: ["pct", "auto", "v20"].includes(c.p.comp_escala) ? c.p.comp_escala : "nivel", tutorial: (c.p.tutorial_visto || 0) < TUTORIAL_VERSAO, guias: String(c.p.guias_vistos || "").split(",").filter(Boolean) }));
+  rota("PUT", "/api/eu/modo", (c) => {
+    if (!["simples", "completo"].includes(c.b.modo)) throw erro(400, "Modo inválido.");
+    db.prepare("UPDATE professores SET modo_pauta = ? WHERE id = ?").run(c.b.modo, c.p.id);
+    return { modo: c.b.modo };
+  });
+  rota("GET", "/api/eu", (c) => ({ modo: c.p.modo_pauta, upn: c.p.upn, nome: c.p.nome, admin: !!c.p.admin, grupo_id: c.p.grupo_id, grupoDocentes: !!GRUPO_DOCENTES, grupo_ad: c.p.grupo_ad || null, versao: VERSAO, local: !!c.p.local, trocar: !!c.p.trocar, dev: DEV, segredo: c.p.admin ? segredoExpira() : null, sugestoes_novas: c.p.admin ? SUG.novas() : 0, grelhas_novas: MODELOS.novas(c.p.id), comp_escala: ["pct", "auto", "v20"].includes(c.p.comp_escala) ? c.p.comp_escala : "nivel", tutorial: (c.p.tutorial_visto || 0) < TUTORIAL_VERSAO, guias: String(c.p.guias_vistos || "").split(",").filter(Boolean) }));
   // Tutorial de boas-vindas: aparece uma vez a cada docente (e outra vez se a TUTORIAL_VERSAO subir, por exemplo com novidades grandes).
   rota("POST", "/api/eu/tutorial", (c) => { db.prepare("UPDATE professores SET tutorial_visto = ? WHERE id = ?").run(TUTORIAL_VERSAO, c.p.id); return { ok: true }; });
   // Guias de cada ecrã (avisos que dizem o que fazer e onde clicar): guarda quais o docente já viu; «*» = não mostrar mais; `repor` volta a mostrá-los.
@@ -300,7 +305,7 @@ function criarServidor(env = process.env) {
     if (!k) throw erro(400, "Critério inválido para esta turma.");
     return k;
   };
-  rota("POST", "/api/periodos/:id/avaliacoes", (c) => {
+  function criarAvaliacao(c) {
     const per = existe(periodoDe(c.p, c.id[0]));
     const titulo = texto(c.b.titulo, 80);
     if (!titulo) throw erro(400, "Indica o título.");
@@ -318,7 +323,8 @@ function criarServidor(env = process.env) {
     const id = Number(db.prepare("INSERT INTO avaliacoes (periodo_id, criterio_id, titulo, tipo, peso, maximo, data, ordem) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(per.id, crit.id, titulo, tipo, peso, maximo, /^\d{4}-\d{2}-\d{2}$/.test(c.b.data || "") ? c.b.data : null, ordem).lastInsertRowid);
     auditar(c, per.id, "", "Avaliação criada", `${titulo} (${crit.nome}, peso ${peso}, máx. ${maximo})`);
     return { id };
-  });
+  }
+  rota("POST", "/api/periodos/:id/avaliacoes", criarAvaliacao);
   // Percentagens dos testes dentro de um critério: { criterio, pesos: { <avaliação>: % } }, todas as do critério nesse período, a somar 100.
   rota("PUT", "/api/periodos/:id/pesos", (c) => {
     const per = existe(periodoDe(c.p, c.id[0]));
@@ -358,27 +364,27 @@ function criarServidor(env = process.env) {
     return { ok: true };
   });
   // linhas: [{ aluno, nota }], nota em texto («15», «15,5», «15/20»); vazio apaga.
-  rota("PUT", "/api/avaliacoes/:id/notas", (c) => {
+  function gravarNotas(c) {
     const a = existe(avalDe(c.p, c.id[0]));
     abertoOuErro(a.periodo_id);
     if (db.prepare("SELECT 1 FROM itens WHERE avaliacao_id = ? LIMIT 1").get(a.id)) throw erro(409, "Este teste tem grelha: lança as pontuações na grelha.");
-    const linhas = Array.isArray(c.b.linhas) ? c.b.linhas.slice(0, 200) : [];
+    const linhas = Array.isArray(c.b.linhas) ? c.b.linhas : [];
+    if (linhas.length > 200) throw erro(400, "Envia até 200 notas por pedido.");
     const doTurma = new Set(db.prepare("SELECT id FROM alunos WHERE turma_id = ? AND estado = ''").all(a.turma_id).map((x) => x.id));
     const ups = db.prepare("INSERT INTO notas (avaliacao_id, aluno_id, valor) VALUES (?, ?, ?) ON CONFLICT (avaliacao_id, aluno_id) DO UPDATE SET valor = excluded.valor");
     const del = db.prepare("DELETE FROM notas WHERE avaliacao_id = ? AND aluno_id = ?");
-    transacao(() => {
-      for (const l of linhas) {
-        const al = inteiro(l.aluno);
-        if (!doTurma.has(al)) throw erro(400, "Aluno que não pertence à turma.");
-        const v = lerNota(l.nota, a.maximo);
-        if (Number.isNaN(v)) throw erro(400, `Nota inválida (0 a ${a.maximo}).`);
-        const antes = (db.prepare("SELECT valor FROM notas WHERE avaliacao_id = ? AND aluno_id = ?").get(a.id, al) || {}).valor ?? "";
-        if (v === null) del.run(a.id, al); else ups.run(a.id, al, v);
-        if (String(antes) !== String(v ?? "")) auditar(c, a.periodo_id, nomeAluno(al), "Nota", a.titulo, antes, v ?? "");
-      }
-    });
+    for (const l of linhas) {
+      const al = inteiro(l.aluno);
+      if (!doTurma.has(al)) throw erro(400, "Aluno que não pertence à turma.");
+      const v = lerNota(l.nota, a.maximo);
+      if (Number.isNaN(v)) throw erro(400, `Nota inválida (0 a ${a.maximo}).`);
+      const antes = (db.prepare("SELECT valor FROM notas WHERE avaliacao_id = ? AND aluno_id = ?").get(a.id, al) || {}).valor ?? "";
+      if (v === null) del.run(a.id, al); else ups.run(a.id, al, v);
+      if (String(antes) !== String(v ?? "")) auditar(c, a.periodo_id, nomeAluno(al), "Nota", a.titulo, antes, v ?? "");
+    }
     return { ok: true };
-  });
+  }
+  rota("PUT", "/api/avaliacoes/:id/notas", (c) => transacao(() => gravarNotas(c)));
   // ---------- grelha de um teste: itens com cotação e pontuação de cada aluno ----------
   const itensDe = (id) => db.prepare("SELECT id, grupo, nome, cotacao FROM itens WHERE avaliacao_id = ? ORDER BY ordem, id").all(id);
   // A nota de cada aluno no teste é a soma das suas pontuações; sem nenhuma pontuação, fica sem nota.
@@ -519,7 +525,7 @@ function criarServidor(env = process.env) {
   });
 
   // Nível 1 a 5 de um critério do tipo «nivel» (por exemplo, comportamento) para um aluno e período.
-  rota("PUT", "/api/periodos/:id/niveis", (c) => {
+  function gravarNivel(c) {
     const per = existe(periodoDe(c.p, c.id[0]));
     const a = existe(alunoDe(c.p, inteiro(c.b.aluno)));
     if (a.turma_id !== per.turma_id) throw erro(400, "Aluno que não pertence à turma.");
@@ -534,7 +540,10 @@ function criarServidor(env = process.env) {
     if (antes !== depois) auditar(c, per.id, a.nome, "Comportamento", k.nome, antes, depois);
     db.prepare("INSERT INTO niveis (criterio_id, periodo_id, aluno_id, nivel, pct) VALUES (?, ?, ?, ?, ?) ON CONFLICT (criterio_id, periodo_id, aluno_id) DO UPDATE SET nivel = excluded.nivel, pct = excluded.pct").run(k.id, per.id, a.id, lido ? lido.nivel : null, lido ? lido.pct : null);
     return { ok: true };
-  });
+  }
+  rota("PUT", "/api/periodos/:id/niveis", gravarNivel);
+
+  require("./lib/m-folha")({ rota, db, erro, existe, periodoDe, abertoOuErro, dadosPauta, criarAvaliacao, gravarNotas, gravarNivel, auditar });
 
   // ---------- avaliações intercalares: menção qualitativa e descritiva por aluno ----------
   const lerN = (v) => { const n = inteiro(v); if (n !== 1 && n !== 2) throw erro(400, "A intercalar é a 1.ª ou a 2.ª."); return n; };

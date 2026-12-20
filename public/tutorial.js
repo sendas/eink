@@ -1,5 +1,5 @@
 "use strict";
-// Tutorial de boas-vindas em janela (popup): aparece uma vez no primeiro início de sessão de cada docente e pode ser aberto outra vez
+// Tutorial de boas-vindas em janela (popup): aberto a pedido
 // pelo botão «Tutorial» do cabeçalho. As imagens são capturas da própria plataforma, com dados inventados (public/img/tut-*.jpg).
 (() => {
   const { esc } = EINK;
@@ -10,9 +10,12 @@
     { tit: "As tuas turmas, num só lugar", img: "tut-turmas.jpg", alt: "Cartões das turmas com a média, os alunos por nível e as notas lançadas",
       txt: "Em «Turmas» crias a turma e colas a lista de alunos (ou importas de um Excel). Podes juntar fotografias para reconheceres cada aluno.",
       pontos: ["Cada cartão mostra a média, os alunos por nível e quantas notas já lançaste.", "Para lançar notas, escolhe o período da turma, por exemplo «1.º período». Tocar no cartão abre o período atual.", "Dentro da turma, cada aluno tem um cartão e uma ficha com as notas, as faltas e as tuas observações. Podes mudá-lo de turma levando as notas."] },
+    { tit: "Pauta rápida", img: "tut-rapida.png", alt: "Pauta de avaliação",
+      txt: "Em Avaliação escolhe o período. No modo simples tens as notas logo à vista. Usa o modo completo para configurar as avaliações.",
+      pontos: ["Enter desce um aluno. Tab avança para a direita.", "Próxima em falta percorre as notas por lançar. Clica numa média para ver as contas.", "Importar Excel permite comparar as médias antes de gravar."] },
     { tit: "Lança as notas como no Excel", img: "tut-pauta.jpg", alt: "Pauta com notas, níveis coloridos e média de cada aluno",
       txt: "A pauta funciona como uma folha de cálculo: escreve a nota, carrega em Enter ou Tab e passa para a seguinte. Também podes colar blocos copiados do Excel.",
-      pontos: ["As cores e os nomes dos níveis aparecem sozinhos em cada nota e em cada média.", "A nota final sai em níveis de 1 a 5 no ensino básico e de 0 a 20 no ensino secundário (10.º ao 12.º ano).", "Em «Testes e trabalhos», o botão «+ Adicionar avaliação» cria um teste, uma ficha ou um trabalho.", "Descarrega a pauta em Excel ou CSV quando precisares."] },
+      pontos: ["No modo completo, as cores e os nomes dos níveis aparecem sozinhos em cada nota e em cada média.", "A nota final sai em níveis de 1 a 5 no ensino básico e de 0 a 20 no ensino secundário (10.º ao 12.º ano).", "Em «Testes e trabalhos», o botão «+ Adicionar avaliação» cria um teste, uma ficha ou um trabalho.", "Descarrega a pauta em Excel ou CSV quando precisares."] },
     { tit: "Grelhas de teste por questão", img: "tut-grelha.jpg", alt: "Grelha de um teste com questões, cotações e pontuação de cada aluno",
       txt: "Em vez de uma nota única, pontua cada questão. A grelha soma o total e passa-o para a pauta.",
       pontos: ["Define a cotação por baixo de cada questão. Se a soma der 100, as pontuações ajustam-se na mesma proporção.", "Copia a estrutura de outro teste ou guarda-a como modelo para usares outra vez."] },

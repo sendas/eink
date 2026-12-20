@@ -6,6 +6,8 @@
   const { api, mostrar, esc, $ } = EINK;
   const GRUPOS = [
     { nome: "Começar", itens: [
+      { tit: "Importar várias avaliações do Excel", palavras: "pauta rápida livro folhas notas", ir: "pauta", guia: ["pauta", "Trabalhar com o Excel"],
+        passos: ["Em Avaliação, escolhe a turma e o período.", "Arrasta o livro .xlsx para a pauta. Confirma a folha, o cabeçalho, os alunos e as avaliações.", "Revê as substituições e as médias antes de confirmar. Para configurar critérios e grelhas, muda para o modo completo."] },
       { tit: "Criar uma turma", palavras: "nova turma adicionar turma ano letivo", ir: "#/turmas", guia: ["turmas", "Cria uma turma"],
         passos: ["Abre «Turmas» no menu do cimo.", "Escreve o nome (por exemplo «7.º A»), o ano letivo e o ano de escolaridade.", "Clica em «Criar turma»."] },
       { tit: "Pôr os alunos na turma", palavras: "lista alunos colar excel importar adicionar", ir: "turma", guia: ["turma", "Adiciona os alunos"],
@@ -37,23 +39,23 @@
       { tit: "Saber o que falta fazer em cada turma", palavras: "falta fazer por lançar tarefas pendente seguinte", ir: "#/", guia: ["inicio", "O que falta fazer"],
         passos: ["Abre o «Início».", "O painel «O que falta fazer» diz, por turma, o passo seguinte: adicionar alunos, criar um teste, lançar notas ou dar o comportamento.", "Clica no botão da linha para ires direto ao sítio."] },
       { tit: "Criar um teste, uma ficha ou um trabalho", palavras: "avaliação nova coluna peso adicionar novo teste", ir: "#/testes", guia: ["testes", "Cria um teste"],
-        passos: ["Abre «Testes» no menu do cimo.", "Clica em «+ Novo teste» e escolhe a turma, o período e o título.", "Diz se vais corrigir questão a questão (numa grelha) ou escrever só a nota final, e clica em «Criar o teste»."] },
+        passos: ["Abre «Avaliação» e depois «Testes e grelhas» no menu do cimo.", "Clica em «+ Novo teste» e escolhe a turma, o período e o título.", "Diz se vais corrigir questão a questão (numa grelha) ou escrever só a nota final, e clica em «Criar o teste»."] },
       { tit: "Dizer quanto vale cada teste (percentagens)", palavras: "peso ponderação percentagem vale conta dobro pesos", ir: "pauta", guia: ["pauta", "Quanto vale cada teste"],
-        passos: ["Abre a pauta do período. Por baixo do nome de cada teste está quanto ele vale, em percentagem.", "No cabeçalho do critério (por exemplo «Testes e trabalhos») clica em «Percentagens».", "Escreve a percentagem de cada teste, de modo a somarem 100 %, ou clica em «Dividir por igual», e guarda."] },
+        passos: ["Abre a pauta do período. Por baixo do nome de cada teste está quanto ele vale, em percentagem.", "No modo completo, no cabeçalho do critério (por exemplo «Testes e trabalhos») clica em «Percentagens».", "Escreve a percentagem de cada teste, de modo a somarem 100 %, ou clica em «Dividir por igual», e guarda."] },
       { tit: "Lançar as notas de um teste", palavras: "escrever nota classificação percentagem", ir: "pauta", guia: ["pauta", "Lança as notas"],
-        passos: ["Abre a pauta do período.", "Clica na célula do aluno, na coluna do teste, e escreve a nota.", "Carrega em Enter ou Tab para passar ao aluno seguinte. Guarda-se sozinho e a cor do nível aparece logo."] },
+        passos: ["Abre a pauta do período.", "Clica na célula do aluno, na coluna do teste, e escreve a nota.", "Enter passa ao aluno seguinte e Tab à próxima coluna. A nota guarda-se ao sair da célula."] },
       { tit: "Colar notas copiadas do Excel", palavras: "copiar colar bloco folha ctrl v", ir: "pauta", guia: ["pauta", "Lança as notas"],
-        passos: ["No Excel, seleciona as notas (uma coluna ou um bloco) e copia com Ctrl+C.", "Na pauta, clica na primeira célula onde as notas devem ficar.", "Cola com Ctrl+V. Se te enganares, Ctrl+Z desfaz."] },
+        passos: ["No Excel, seleciona as notas (uma coluna ou um bloco) e copia com Ctrl+C.", "Na pauta, clica na primeira célula onde as notas devem ficar.", "Cola com Ctrl+V, confere os nomes e confirma. Ctrl+Z desfaz a colagem."] },
       { tit: "Corrigir um teste questão a questão (grelha)", palavras: "grelha cotações questões pontuação perguntas corrigir abrir onde está", ir: "#/testes", guia: ["testes", "Abre a grelha de correção"],
-        passos: ["Abre «Testes» no menu do cimo: cada teste tem um cartão.", "Clica no botão verde do teste («Criar a grelha de correção» ou «Corrigir na grelha»).", "Na primeira vez, diz quantas questões tem o teste e clica em «Criar a grelha». Depois escreve a pontuação de cada aluno em cada questão: a nota passa sozinha para a pauta."] },
+        passos: ["Abre «Avaliação» e depois «Testes e grelhas» no menu do cimo: cada teste tem um cartão.", "Clica no botão verde do teste («Criar a grelha de correção» ou «Corrigir na grelha»).", "Na primeira vez, diz quantas questões tem o teste e clica em «Criar a grelha». Depois escreve a pontuação de cada aluno em cada questão: a nota passa sozinha para a pauta."] },
       { tit: "Ver a grelha em ecrã inteiro, com mais espaço", palavras: "ecrã inteiro largura espaço painel esconder esquerda grande tabela ocupar", ir: "#/testes", guia: ["grelha", "Mais espaço para a grelha"],
         passos: ["Abre a grelha de um teste: as definições ficam num painel à esquerda e a tabela das pontuações ao centro.", "Clica em «Esconder o painel» para a tabela ficar com a largura toda. «Mostrar o painel» traz as definições de volta.", "Clica em «Ecrã inteiro» para tirar também o cabeçalho. A tecla Esc ou «Sair do ecrã inteiro» volta ao normal."] },
       { tit: "Onde estão as grelhas dos meus testes", palavras: "encontrar grelha teste onde lista todos", ir: "#/testes", guia: ["testes", "Em que passo vai cada teste"],
-        passos: ["Abre «Testes» no menu do cimo (no telemóvel, na barra de baixo).", "Os testes aparecem por turma e por período, cada um num cartão com o passo em que vai.", "Também os encontras dentro da turma, no separador «Testes», e por cima da tabela da pauta."] },
+        passos: ["Abre «Avaliação» e depois «Testes e grelhas» no menu do cimo (no telemóvel, na barra de baixo).", "Os testes aparecem por turma e por período, cada um num cartão com o passo em que vai.", "Também os encontras dentro da turma, no separador «Testes», e por cima da tabela da pauta."] },
       { tit: "Dar a nota de comportamento", palavras: "atitudes nível comportamento escala", ir: "pauta", guia: ["pauta", "Comportamento"],
-        passos: ["Na pauta, vai à coluna do comportamento.", "Por cima da tabela escolhe a escala: nível de 1 a 5, percentagem ou classificação de 0 a 20.", "Clica na célula do aluno e escreve o valor."] },
+        passos: ["Na pauta, vai à coluna do comportamento.", "Em modo completo, escolhe a escala por cima da tabela. Podes usar nível de 1 a 5, percentagem ou classificação de 0 a 20.", "Clica na célula do aluno e escreve o valor."] },
       { tit: "Ver a nota final de cada aluno", palavras: "final nível 1 a 5 0 a 20 valores secundário cartões menção", ir: "pauta", guia: ["pauta", "Tabela ou cartões"],
-        passos: ["Abre a pauta do período. A última coluna mostra a nota final, calculada pelos pesos dos critérios.", "No ensino básico aparece o nível de 1 a 5; do 10.º ao 12.º ano e nos cursos profissionais, a classificação de 0 a 20.", "Clica em «Pauta final em cartões» para ver cada aluno com a fotografia, a nota e a escala."] },
+        passos: ["Abre a pauta do período. A última coluna mostra a nota final, calculada pelos pesos dos critérios.", "No ensino básico aparece o nível de 1 a 5; do 10.º ao 12.º ano e nos cursos profissionais, a classificação de 0 a 20.", "Em modo completo, clica em «Pauta final em cartões» para ver cada aluno com a fotografia, a nota e a escala."] },
       { tit: "Levar a pauta para o Excel", palavras: "descarregar exportar xlsx csv imprimir", ir: "pauta", guia: ["pauta", "Leva a pauta contigo"],
         passos: ["Abre a pauta do período.", "No fundo da página clica em «Descarregar Excel (.xlsx)» ou «Descarregar CSV».", "Abre o ficheiro no Excel."] },
     ] },
@@ -63,7 +65,7 @@
     ] },
     { nome: "Grelhas e colegas", itens: [
       { tit: "Guardar uma grelha como modelo", palavras: "modelo reutilizar estrutura cotações", ir: "#/modelos", guia: ["modelos", "Cria um modelo"],
-        passos: ["Abre «Modelos» no menu do cimo.", "Abre «Criar um modelo novo» e escreve uma questão por linha, com a cotação.", "Guarda. Numa grelha de teste podes depois aplicar esse modelo em «Reutilizar e partilhar»."] },
+        passos: ["Abre «Avaliação» e depois «Modelos».", "Abre «Criar um modelo novo» e escreve uma questão por linha, com a cotação.", "Guarda. Numa grelha de teste podes depois aplicar esse modelo em «Reutilizar e partilhar»."] },
       { tit: "Enviar uma grelha a um colega", palavras: "partilhar enviar colega docente email", ir: "#/modelos", guia: ["modelos", "Envia a um colega"],
         passos: ["Abre «Modelos» e clica em «Enviar a colegas» no modelo.", "Escreve o nome do colega e escolhe-o na lista (aparecem os docentes da escola).", "Envia. O colega recebe uma cópia das questões e cotações, sem alunos nem notas."] },
     ] },
@@ -108,7 +110,7 @@
       ${GRUPOS.map((g) => `<section class="aj-grupo"><h2>${esc(g.nome)}</h2>${g.itens.map((x) => `<details class="aj-item" data-n="${x.n}"><summary>${esc(x.tit)}</summary>
         <ol>${x.passos.map((p) => `<li>${esc(p)}</li>`).join("")}</ol><p><button type="button" class="aj-mostrar" data-mostrar="${x.n}">Mostrar-me no ecrã</button></p></details>`).join("")}</section>`).join("")}
       <section class="aj-grupo"><h2>Outras ajudas</h2><div class="painel aj-outras">
-        <p><button type="button" class="sec" id="aj-tut">Rever o tutorial de boas-vindas</button> <button type="button" class="sec" id="aj-repor">Voltar a mostrar os guias de cada ecrã</button> <button type="button" class="sec" data-sugestao>Não encontro o que procuro</button></p>
+        <p><button type="button" class="sec" id="aj-tut">Rever o tutorial de boas-vindas</button> <button type="button" class="sec" data-sugestao>Não encontro o que procuro</button></p>
         <p class="pequeno">Em cada ecrã, o botão «Guia do ecrã» (no cimo, ou no fundo da página no telemóvel) explica o que lá está. A lista do que mudou em cada versão está em <a href="#/versoes">Versões</a>.</p></div></section>`);
 
     const q = $("#aj-q");
@@ -133,7 +135,6 @@
       EINK.guia.pedir(guia[0], guia[1]); location.hash = destino;
     }; });
     $("#aj-tut").onclick = () => EINK.tutorial.abrir();
-    $("#aj-repor").onclick = async () => { await api("POST", "/api/eu/guia", { repor: true }); EINK.eu.guias = []; EINK.aviso("Pronto. O guia volta a aparecer na primeira vez que abrires cada ecrã."); };
   }
   EINK.rotas.push([/^\/ajuda$/, ajuda]);
   EINK.ajuda = { GRUPOS };

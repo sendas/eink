@@ -141,19 +141,18 @@
         a.maximo = d.avaliacao.maximo; aviso("Modelo aplicado."); desenhar();
       };
       $("#i-limpar").onclick = async () => { if (confirm("Remover a grelha? As notas totais ficam como estão, mas deixas de ver as pontuações por questão.")) { d = await api("PUT", `/api/avaliacoes/${id}/grelha`, { itens: [] }); desenhar(); } };
-      $$(".g-nota").forEach((inp) => { inp.onchange = async () => {
-        try { d = await api("PUT", `/api/avaliacoes/${id}/grelha/notas`, { linhas: [{ aluno: Number(inp.dataset.aluno), item: Number(inp.dataset.item), nota: inp.value }] }); atualizar(); }
-        catch { inp.focus(); }
-      }; });
       const tabelaG = $(".tabela-rolagem table");
-      if (tabelaG) EINK.folha(tabelaG, { aplicar: async (lista) => {
-        const antes = lista.map((x) => x.el.value); lista.forEach((x) => { x.el.value = x.valor; });
-        try {
+      if (tabelaG) {
+        const folha = EINK.folha(tabelaG, { individual: true, aplicar: async (lista) => {
+          if (lista.length > 2000) throw new Error("Seleciona até 2000 pontuações de cada vez.");
           const linhas = lista.map((x) => ({ aluno: Number(x.el.dataset.aluno), item: Number(x.el.dataset.item), nota: x.valor }));
-          for (let i = 0; i < linhas.length; i += 1500) d = await api("PUT", `/api/avaliacoes/${id}/grelha/notas`, { linhas: linhas.slice(i, i + 1500) });
+          d = await api("PUT", `/api/avaliacoes/${id}/grelha/notas`, { linhas });
+          if (!tabelaG.isConnected) return;
+          for (const x of lista) if (x.antes === undefined) x.el.value = x.valor;
           atualizar();
-        } catch { lista.forEach((x, i) => { x.el.value = antes[i]; }); }
-      } });
+        } });
+        EINK.esperarNotas = folha?.pronto;
+      }
       ligar(); total(); atualizar();
     }
     // Atualiza só os totais, para não perder o foco ao tabular entre células. O total e a percentagem levam a cor do nível e o seu nome;
