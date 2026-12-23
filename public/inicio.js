@@ -1,5 +1,5 @@
 "use strict";
-// Página inicial: saudação, o atalho principal, números grandes e um cartão por turma com média, níveis e progresso.
+// Página inicial: saudação e resumo, o que falta fazer, um cartão por turma, ferramentas e, no fim, os critérios (recolhidos).
 (() => {
   const { api, mostrar, esc, $ } = EINK;
   const n1 = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
@@ -57,9 +57,10 @@
     const nome = (EINK.eu.nome || "").split(" ")[0];
     mostrar(`${EINK.avisoSegredo()}<section class="heroi"><div><p class="heroi-data">${esc(dataHoje())}</p><h1>${saudacao()}${nome ? ", " + esc(nome) : ""}</h1><p class="heroi-grupo" id="heroi-grupo"></p><p class="heroi-sub" id="heroi-sub">A preparar o teu resumo…</p></div>
         <div class="heroi-acoes" id="heroi-acoes"><a class="botao grande" href="#/notas">Abrir notas</a></div></section>
-      <div class="kpis" id="kpis"></div><section id="criterios-grupo"></section><section id="como-funciona" class="painel ig-inicio"><h2>Como funciona, em 4 passos</h2>${EINK.testes.comoFunciona()}<p class="linha"><a class="botao" href="#/testes">Testes e grelhas</a><a class="botao sec" href="#/ajuda">Ajuda: como se faz</a></p></section><section id="por-fazer"></section><div id="alertas"></div>
-      <h2>As minhas turmas</h2><p class="pequeno turmas-dica">Para lançar notas, escolhe o período da turma (por exemplo «1.º período»). Tocar no cartão abre o período atual.</p><div class="turmas-grelha" id="turmas"><p class="pequeno">A carregar…</p></div>
-      <h2>Ferramentas de sala</h2><div class="cartoes ferramentas"><a class="cartao cartao-aula" href="#/aula"><span class="icone" aria-hidden="true">▶️</span><span>Começar a aula<small>Chamada, plano e lembretes</small></span></a>${EINK.favoritas().filter((f) => f[3] !== "#/aula").map((f) => EINK.cartaoFerramenta(f)).join("")}<a class="cartao sec" href="#/sala"><span class="icone" aria-hidden="true">🧰</span><span>Todas as ferramentas<small>Sala de aula: ${EINK.FERRAMENTAS.length} atividades</small></span></a></div>`);
+      <section id="convite-disc"></section><section id="por-fazer"></section>
+      <h2>As minhas turmas</h2><p class="pequeno turmas-dica">Para lançar notas, escolhe o período da turma (por exemplo «1.º período»). Tocar no cartão abre o período atual.</p><div class="turmas-grelha" id="turmas"><p class="pequeno">A carregar…</p></div><div id="alertas"></div>
+      <h2>Ferramentas de sala</h2><div class="cartoes ferramentas"><a class="cartao cartao-aula" href="#/aula"><span class="icone" aria-hidden="true">▶️</span><span>Começar a aula<small>Chamada, plano e lembretes</small></span></a>${EINK.favoritas().filter((f) => f[3] !== "#/aula").map((f) => EINK.cartaoFerramenta(f)).join("")}<a class="cartao sec" href="#/sala"><span class="icone" aria-hidden="true">🧰</span><span>Todas as ferramentas<small>Sala de aula: ${EINK.FERRAMENTAS.length} atividades</small></span></a></div>
+      <section id="criterios-grupo"></section><section id="como-funciona" class="painel ig-inicio" hidden><h2>Como funciona, em 4 passos</h2>${EINK.testes.comoFunciona()}<p class="linha"><a class="botao" href="#/testes">Testes e grelhas</a><a class="botao sec" href="#/ajuda">Ajuda: como se faz</a></p></section>`);
     try {
       const r = await api("GET", "/api/inicio"), T = r.totais;
       let ultima = null; try { ultima = JSON.parse(localStorage.getItem("eink.ultimaPauta." + EINK.eu.upn) || "null"); } catch { /* sem armazenamento */ }
@@ -67,32 +68,39 @@
       $("#heroi-grupo").innerHTML = (EINK.eu.grupo_ad ? `<span class="chip-grupo">Grupo ${esc(EINK.eu.grupo_ad)}</span> ` : "") + chips;
       const depoisDeEscolher = () => EINK.inicio();
       if (r.grupos && r.grupos.length) {
-        let ativo = 0; try { ativo = Math.min(Number(sessionStorage.getItem("eink.discAtiva")) || 0, r.grupos.length - 1); } catch { /* sem armazenamento */ }
+        // Começa pela disciplina que tem turmas; a escolha do docente vale até fechar o navegador.
+        let ativo = Math.max(0, r.grupos.findIndex((g) => g.anosTurmas.length)), aberto = false;
+        try { const v = sessionStorage.getItem("eink.discAtiva"); if (v !== null) ativo = Math.min(Number(v) || 0, r.grupos.length - 1); aberto = localStorage.getItem("eink.criteriosAbertos") === "1"; } catch { /* sem armazenamento */ }
         const desenhar = () => {
           const g = r.grupos[ativo];
-          $("#criterios-grupo").innerHTML = (r.grupos.length > 1 ? `<div class="cg-tabs" role="tablist">${r.grupos.map((x, i) => `<button type="button" role="tab" class="sec ${i === ativo ? "ativo" : ""}" data-i="${i}">${esc(x.nome)}</button>`).join("")}</div>` : "") + cartaoCriterios(g, EINK.eu.admin);
+          $("#criterios-grupo").innerHTML = `<details class="cg-det"${aberto ? " open" : ""}><summary><strong>Critérios de avaliação</strong> <span class="pequeno">${r.grupos.map((x) => esc(x.nome)).join(", ")}</span></summary>` + (r.grupos.length > 1 ? `<div class="cg-tabs" role="tablist">${r.grupos.map((x, i) => `<button type="button" role="tab" class="sec ${i === ativo ? "ativo" : ""}" data-i="${i}">${esc(x.nome)}</button>`).join("")}</div>` : "") + cartaoCriterios(g, EINK.eu.admin) + "</details>";
+          $(".cg-det").ontoggle = (e) => { aberto = e.target.open; try { localStorage.setItem("eink.criteriosAbertos", aberto ? "1" : "0"); } catch { /* sem armazenamento */ } };
           $("#cg-ver").onclick = () => janelaCriterios(g); $("#cg-mudar").onclick = () => EINK.escolherDisciplinas(depoisDeEscolher);
           document.querySelectorAll(".cg-tabs [data-i]").forEach((b) => { b.onclick = () => { ativo = Number(b.dataset.i); try { sessionStorage.setItem("eink.discAtiva", String(ativo)); } catch { /* sem armazenamento */ } desenhar(); }; });
         };
         desenhar();
       } else {
-        $("#criterios-grupo").innerHTML = `<div class="painel cg convite-disc"><div><p class="rotulo">Para começar</p><h2 style="margin:0">Que disciplina lecionas?</h2><p class="pequeno">Escolhe o ciclo e a disciplina para veres os critérios de avaliação e usá-los nas tuas turmas. Podes escolher várias e mudar quando quiseres.</p></div><button type="button" class="grande" id="cg-escolher">Escolher disciplinas</button></div>`;
+        $("#convite-disc").innerHTML = `<div class="painel cg convite-disc"><div><p class="rotulo">Para começar</p><h2 style="margin:0">Que disciplina lecionas?</h2><p class="pequeno">Escolhe o ciclo e a disciplina para veres os critérios de avaliação e usá-los nas tuas turmas. Podes escolher várias e mudar quando quiseres.</p></div><button type="button" class="grande" id="cg-escolher">Escolher disciplinas</button></div>`;
         $("#cg-escolher").onclick = () => EINK.escolherDisciplinas(depoisDeEscolher);
       }
-      $("#heroi-sub").textContent = T.turmas ? `${T.turmas} turma${T.turmas === 1 ? "" : "s"} e ${T.alunos} aluno${T.alunos === 1 ? "" : "s"}${T.acompanhar ? `. ${T.acompanhar} a precisar de atenção.` : "."}` : "Começa por criar a tua primeira turma.";
+      $("#heroi-sub").textContent = T.turmas ? `${T.turmas} turma${T.turmas === 1 ? "" : "s"}, ${T.alunos} aluno${T.alunos === 1 ? "" : "s"}${T.media === null ? "" : `, média geral ${n1(T.media)} %`}.${T.acompanhar ? ` ${T.acompanhar} a precisar de atenção.` : ""}` : "Começa por criar a tua primeira turma.";
+      // Os 4 passos só servem a quem ainda não lançou notas; depois ficam em Ajuda.
+      $("#como-funciona").hidden = r.turmas.some((t) => t.notas);
       $("#heroi-acoes").innerHTML = (ultima ? `<a class="botao grande" href="#/pauta/${ultima.id}">Lançar notas · ${esc(ultima.nome)}</a>` : r.turmas.length && r.turmas[0].foco ? `<a class="botao grande" href="#/pauta/${r.turmas[0].foco.id}">Lançar notas · ${esc(r.turmas[0].nome)}</a>` : "") + (T.turmas ? `<a class="botao sec grande" href="#/testes">Corrigir um teste</a><a class="botao sec grande" href="#/notas">Todas as notas</a>` : `<a class="botao grande" href="#/turmas">Criar turma</a>`);
-      $("#kpis").innerHTML = [[T.turmas, T.turmas === 1 ? "turma" : "turmas"], [T.alunos, T.alunos === 1 ? "aluno" : "alunos"], [T.media === null ? "–" : n1(T.media), "média geral (%)"], [T.acompanhar, "a acompanhar"]].map(([v, l], i) => `<div class="kpi k${i}"><strong>${v}</strong><span>${l}</span></div>`).join("");
-      // O que falta fazer: o passo seguinte em cada turma, para ninguém ficar sem saber por onde continuar.
+      // O que falta fazer: uma linha por turma, com tudo o que lhe falta e um só botão para o passo seguinte.
       const falta = [];
       for (const t of r.turmas) {
-        const pauta = t.foco ? "#/pauta/" + t.foco.id : "#/turma/" + t.id, per = t.foco ? t.foco.nome : "";
-        if (!t.alunos) { falta.push([t.nome, "ainda não tem alunos", "#/turma/" + t.id, "Adicionar alunos"]); continue; }
-        if (!t.avaliacoes) { falta.push([t.nome, `ainda não tem testes nem trabalhos no ${per}`, pauta, "Criar um teste"]); continue; }
-        for (const tit of (t.semNotas || []).slice(0, 2)) falta.push([t.nome, `«${tit}» ainda não tem notas`, pauta, "Lançar notas"]);
-        if (t.porLancar) falta.push([t.nome, `${t.porLancar === 1 ? "falta 1 nota" : "faltam " + t.porLancar + " notas"} em testes já lançados`, pauta, "Ver na pauta"]);
-        if (t.semComportamento) falta.push([t.nome, `${t.semComportamento === 1 ? "1 aluno sem" : t.semComportamento + " alunos sem"} nota de comportamento`, pauta, "Dar o comportamento"]);
+        const pauta = t.foco ? "#/pauta/" + t.foco.id : "#/turma/" + t.id, per = t.foco ? t.foco.nome : "", o = [];
+        if (!t.alunos) { falta.push([t, ["ainda não tem alunos"], "#/turma/" + t.id, "Adicionar alunos"]); continue; }
+        if (!t.avaliacoes) { falta.push([t, [`ainda não tem testes nem trabalhos${per ? " no " + per : ""}`], pauta, "Criar um teste"]); continue; }
+        const sn = t.semNotas || [];
+        if (sn.length) o.push(`${sn.slice(0, 2).map((x) => `«${x}»`).join(" e ")}${sn.length > 2 ? ` e mais ${sn.length - 2}` : ""} sem notas`);
+        if (t.porLancar) o.push(`${t.porLancar === 1 ? "falta 1 nota" : "faltam " + t.porLancar + " notas"} em testes já lançados`);
+        if (t.semComportamento) o.push(`${t.semComportamento === 1 ? "1 aluno" : t.semComportamento + " alunos"} sem comportamento`);
+        if (o.length) falta.push([t, o, pauta, sn.length || t.porLancar ? "Lançar notas" : "Dar o comportamento"]);
       }
-      if (r.turmas.length) $("#por-fazer").innerHTML = `<div class="painel pf"><h2>O que falta fazer</h2>${falta.length ? `<ul class="lista">${falta.slice(0, 6).map(([t, txt, h, b]) => `<li><span><strong>${esc(t)}</strong> ${esc(txt)}</span><a class="botao sec" href="${h}">${b}</a></li>`).join("")}${falta.length > 6 ? `<li class="pequeno">e mais ${falta.length - 6}. Vê cada turma em baixo.</li>` : ""}</ul>` : '<p class="pf-ok">Está tudo em dia: todas as turmas têm alunos e as notas dos testes estão lançadas.</p>'}</div>`;
+      const linhaFalta = ([t, o, h, b]) => `<li><span><strong>${esc(t.nome)}</strong> ${esc(o.join(" · "))}</span><a class="botao sec" href="${h}" aria-label="${esc(b + ", " + t.nome)}">${b}</a></li>`;
+      if (r.turmas.length) $("#por-fazer").innerHTML = `<div class="painel pf"><h2>O que falta fazer</h2>${falta.length ? `<ul class="lista">${falta.slice(0, 5).map(linhaFalta).join("")}</ul>${falta.length > 5 ? `<details class="pf-mais"><summary>Mais ${falta.length - 5} turma${falta.length === 6 ? "" : "s"}</summary><ul class="lista">${falta.slice(5).map(linhaFalta).join("")}</ul></details>` : ""}` : '<p class="pf-ok">Está tudo em dia: todas as turmas têm alunos e as notas dos testes estão lançadas.</p>'}</div>`;
       $("#turmas").onclick = (e) => { if (e.target.closest("a, button, summary, input, select")) return; const c = e.target.closest(".turma-cartao[data-foco]"); if (c) location.hash = "#/pauta/" + c.dataset.foco; };
       $("#turmas").innerHTML = r.turmas.length ? r.turmas.map(cartaoTurma).join("") : `<div class="vazio"><p><strong>Ainda não tens turmas.</strong></p><p class="pequeno">Cria uma turma, adiciona os alunos e começa a lançar notas.</p><a class="botao grande" href="#/turmas">Criar a primeira turma</a></div>`;
     } catch { /* o aviso de erro já foi mostrado */ }

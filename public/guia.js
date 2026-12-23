@@ -10,11 +10,12 @@
   // Cada passo: onde (`alvo`), título, explicação (`txt`) e o que fazer (`acao`).
   const GUIAS = {
     inicio: [
-      { alvo: q("#heroi-acoes a.botao", /Abrir|Continuar/), tit: "Atalho para continuar", txt: "Abre logo a pauta onde estavas. Para ver todas as turmas e períodos, usa «Todas as notas».", acao: "Clica no botão grande para continuar o trabalho." },
+      { alvo: q("#heroi-acoes a.botao", /Lançar notas/), tit: "Atalho para continuar", txt: "Abre logo a pauta onde estavas. Para ver todas as turmas e períodos, usa «Todas as notas».", acao: "Clica no botão grande para continuar o trabalho." },
       { alvo: q("button", /Criar (a primeira )?turma/), tit: "Cria a tua primeira turma", txt: "Sem turmas não há pauta. Depois de criada, colas a lista de alunos e podes começar a lançar notas.", acao: "Clica em «Criar a primeira turma»." },
       { alvo: q("#turmas .turma-cartao .botao.periodo"), tit: "Escolhe o período", txt: "A pauta abre-se pelo período da turma. Tocar no cartão abre o período atual.", acao: "Clica em «1.º período» (ou no que quiseres) para lançar notas." },
       { alvo: q("#como-funciona"), tit: "Como funciona, em 4 passos", txt: "Turma, teste, grelha de correção e pauta. Cada passo leva-te ao sítio certo.", acao: "Clica num passo, ou em «Testes e grelhas» para corrigir um teste." },
       { alvo: q("#por-fazer .pf"), tit: "O que falta fazer", txt: "Em cada turma, o passo seguinte: adicionar alunos, criar um teste, lançar as notas que faltam ou dar o comportamento.", acao: "Clica no botão de uma linha para ires direto ao sítio." },
+      { alvo: q(".cg-det > summary"), tit: "Critérios de avaliação", txt: "Os critérios das tuas disciplinas ficam recolhidos no fim da página.", acao: "Clica para abrir. Fica aberto da próxima vez, se quiseres." },
       { alvo: q("#cg-escolher"), tit: "Diz que disciplina lecionas", txt: "Com a disciplina escolhida, vês os critérios de avaliação e os documentos da escola.", acao: "Clica em «Escolher disciplinas»." },
       { alvo: q("h2", /Ferramentas de sala/), tit: "Ferramentas para a aula", txt: "«Começar a aula» junta a chamada, o plano de hoje e os lembretes. As tuas 4 favoritas aparecem aqui; as outras estão em «Sala de aula». Os alunos não precisam de conta.", acao: "Clica em «Começar a aula» ou em «Todas as ferramentas»." },
     ],

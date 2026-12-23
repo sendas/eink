@@ -674,7 +674,7 @@ function criarServidor(env = process.env) {
   // Turmas ativas com os seus períodos, para chegar às notas num só clique.
   // Resumo para a página inicial: por turma, o período em foco, a média, os níveis e o progresso das notas.
   rota("GET", "/api/inicio", (c) => {
-    const ts = db.prepare("SELECT id, nome, ano_letivo, ano FROM turmas WHERE prof_id = ? AND arquivada = 0 ORDER BY ano, nome").all(c.p.id);
+    const ts = db.prepare("SELECT id, nome, ano_letivo, ano, grupo_id FROM turmas WHERE prof_id = ? AND arquivada = 0 ORDER BY ano, nome").all(c.p.id);
     const turmas = ts.map((t) => {
       const periodos = db.prepare("SELECT * FROM periodos WHERE turma_id = ? ORDER BY ordem, id").all(t.id);
       let foco = periodos[0] || null;
@@ -698,8 +698,9 @@ function criarServidor(env = process.env) {
     const comMedia = turmas.filter((t) => t.media !== null);
     const ids = db.prepare("SELECT grupo_id FROM prof_disciplinas WHERE prof_id = ? ORDER BY grupo_id").all(c.p.id).map((r) => r.grupo_id);
     if (!ids.length && c.p.grupo_id) ids.push(c.p.grupo_id);
-    const anosTurmas = [...new Set(turmas.map((t) => t.ano))].sort();
-    const grupos = ids.map((gid) => { const g = grupoCompleto(gid); return g && { id: g.id, nome: g.nome, ad: c.p.grupo_ad || null, esquemas: g.esquemas.map((e) => ({ ano: e.ano, casas: e.casas, criterios: e.criterios.map((k) => ({ nome: k.nome, peso: k.peso, tipo: k.tipo })) })), anosTurmas, documentos: db.prepare("SELECT id, titulo, nome, tamanho FROM documentos WHERE grupo_id = ? ORDER BY criado DESC, id DESC").all(gid) }; }).filter(Boolean);
+    // Só os anos das turmas dessa disciplina: uma turma de TIC do 9.º ano não faz aparecer «9.º ano» nos critérios de Filosofia.
+    const anosDe = (gid) => [...new Set(turmas.filter((t) => t.grupo_id === gid).map((t) => t.ano))].sort((a, b) => a - b);
+    const grupos = ids.map((gid) => { const g = grupoCompleto(gid); return g && { id: g.id, nome: g.nome, ad: c.p.grupo_ad || null, esquemas: g.esquemas.map((e) => ({ ano: e.ano, casas: e.casas, criterios: e.criterios.map((k) => ({ nome: k.nome, peso: k.peso, tipo: k.tipo })) })), anosTurmas: anosDe(gid), documentos: db.prepare("SELECT id, titulo, nome, tamanho FROM documentos WHERE grupo_id = ? ORDER BY criado DESC, id DESC").all(gid) }; }).filter(Boolean);
     return { nome: c.p.nome, grupo: grupos[0] || null, grupos, turmas, totais: { turmas: turmas.length, alunos: turmas.reduce((z, t) => z + t.alunos, 0), acompanhar: turmas.reduce((z, t) => z + t.acompanhar, 0), media: comMedia.length ? Math.round((comMedia.reduce((z, t) => z + t.media, 0) / comMedia.length) * 10) / 10 : null } };
   });
   rota("GET", "/api/atalhos", (c) => db.prepare("SELECT id, nome, ano_letivo, ano FROM turmas WHERE prof_id = ? AND arquivada = 0 ORDER BY ano, nome").all(c.p.id)

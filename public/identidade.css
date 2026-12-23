@@ -886,3 +886,10 @@ body.cheio main { padding-top: .6rem; padding-bottom: .6rem; } body.cheio .g-lad
 }
 .g-lado .ig-passo { grid-template-columns: auto 1fr; padding: .45rem .6rem; gap: .1rem .55rem; border-radius: 12px; } .g-lado .ig-passo::after { display: none; }
 .g-lado .ig-ico { display: none; } .g-lado .ig-txt { grid-column: 2; } .g-lado .ig-n { grid-row: 1 / span 2; width: 1.6rem; height: 1.6rem; font-size: .85rem; }
+
+/* Início (0.39.1): o trabalho primeiro, os critérios recolhidos no fim */
+.cg-det { margin: 1.6rem 0; } .cg-det > summary { cursor: pointer; padding: .9rem 1.1rem; border: 1px solid var(--linha); border-radius: 16px; background: var(--cartao); }
+.cg-det[open] > summary { margin-bottom: .8rem; } .cg-det .cg-tabs { margin: 0 0 .8rem; } .cg-det .cg { margin: 0; }
+.pf-mais > summary { cursor: pointer; padding: .7rem 0 .2rem; font-weight: 600; color: var(--marca); }
+#por-fazer:not(:empty), #convite-disc:not(:empty) { margin-top: 1.2rem; }
+.ig-inicio[hidden] { display: none; }
